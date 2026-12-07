@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html>
+<html lang="es">
   <head>
     <base target="_top">
     <meta charset="UTF-8">
@@ -18,25 +18,22 @@
         theme: {
           extend: {
             colors: {
+              g4sRed: '#E4002B',
+              royalBlue: '#10253F',
+              champagne: '#CCB9AB',
+              coolGrey: '#97999B',
+              bannerBg: '#222D3F',
+              /* Alias de compatibilidad interna */
               appBlue: '#10253F',
-              appRed: '#D32F2F',
-              appGray: '#F5F5F5',
+              appRed: '#E4002B',
+              appGray: '#F7F8FA',
               vividBlue: '#10253F',
-              vividRed: '#FF1F1F',
-              vividGreen: '#00D68F',
-              vividOrange: '#FF8A00'
+              vividRed: '#E4002B',
+              vividGreen: '#059669',
+              vividOrange: '#D97706'
             },
-            boxShadow: {
-              '3d': '0 4px 0 0 rgba(0, 0, 0, 0.2)',
-              '3d-active': '0 1px 0 0 rgba(0, 0, 0, 0.2)',
-              'glow-blue': '0 0 15px rgba(16, 37, 63, 0.4)',
-              'glow-red': '0 0 15px rgba(211, 47, 47, 0.4)',
-              'card-3d': '0 10px 20px -5px rgba(0, 0, 0, 0.1), 0 8px 8px -8px rgba(0, 0, 0, 0.04)',
-            },
-            borderRadius: {
-              'xl': '1rem',
-              '2xl': '1.25rem',
-              '3xl': '1.75rem',
+            fontFamily: {
+              sans: ["'Gill Sans Light'", "'Gill Sans'", "'Gill Sans MT'", "Calibri", "Arial", "sans-serif"]
             }
           }
         }
@@ -49,9 +46,9 @@
   <body>
     <div id="root"></div>
 
-    <!-- Versión del portal (actualizada a V 3.0.5 y con mayor visibilidad) -->
-    <div style="position:fixed; bottom:6px; right:12px; font-size:12px; font-weight:700; color:#9CA3AF; z-index:9999; pointer-events:none; font-family:sans-serif; letter-spacing:0.5px;">
-      V 3.0.7
+    <!-- Versión del portal -->
+    <div style="position:fixed; bottom:8px; right:14px; font-size:11px; font-weight:600; color:#97999B; z-index:9999; pointer-events:none; font-family:'Gill Sans Light','Gill Sans','Gill Sans MT',Arial,sans-serif; letter-spacing:1.2px;">
+      V 3.0.8
     </div>
 
     <!-- JavaScript separado -->
