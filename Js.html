@@ -5,6 +5,10 @@ const { useState, useEffect, useMemo, useRef, useCallback } = React;
 const PROXY_URL   = "https://script.google.com/macros/s/AKfycbyefffkTgcl4jJwIPBIEYJV0ZoJQnCYjivMyQKGsNbF1kgkg4vDT8HQUe7ObME07HxAHQ/exec";
 const PROXY_TOKEN = "G4S-ACCESS-KEY-2025";
 
+// Activos corporativos G4S
+const G4S_LOGO_URL   = "https://www.appsheet.com/template/gettablefileurl?appName=APPFOTOS-6147552&tableName=FOTO&fileName=FOTO_Images%2Ff6c7066e.FOTOGRAFIA.013116.jpg";
+const G4S_BANNER_URL = "https://www.appsheet.com/template/gettablefileurl?appName=APPFOTOS-6147552&tableName=FOTO&fileName=FOTO_Images%2F0d91903c.FOTOGRAFIA.193906.jpg";
+
 // Tamaño máximo por documento de soporte (en MB)
 const MAX_DOC_MB = 10;
 
@@ -38,11 +42,12 @@ class ErrorBoundary extends React.Component {
   componentDidCatch(error, info) { console.error("Error capturado:", error, info); }
   render() {
     if (this.state.hasError) return (
-      <div className="flex h-full items-center justify-center bg-gray-50 p-4 min-h-[50vh]">
-        <div className="bg-white p-6 rounded-2xl shadow-xl text-center border border-red-100 max-w-sm">
-          <div className="text-red-500 mb-2 font-bold text-lg">Algo salió mal</div>
-          <p className="text-gray-500 text-sm mb-4">Ocurrió un error inesperado.</p>
-          <button onClick={() => window.location.reload()} className="bg-red-600 text-white px-4 py-2 rounded-lg text-sm font-bold btn-action">Recargar</button>
+      <div className="flex h-full items-center justify-center bg-[#F6F7F9] p-6 min-h-[50vh]">
+        <div className="bg-white p-8 rounded-lg shadow-sm text-center border border-gray-200 max-w-sm">
+          <div className="w-10 h-0.5 bg-g4sRed mx-auto mb-4"></div>
+          <div className="text-royalBlue mb-2 font-semibold text-lg tracking-wide">Algo salió mal</div>
+          <p className="text-coolGrey text-sm mb-6">Ocurrió un error inesperado al renderizar la vista.</p>
+          <button onClick={() => window.location.reload()} className="btn-corp-primary px-5 py-2.5 rounded-md text-xs">Recargar Portal</button>
         </div>
       </div>
     );
@@ -92,98 +97,161 @@ const runServer = (endpoint, payload = {}) => {
   });
 };
 
-// ─── ICONOS ───────────────────────────────────────────────────────────────
-const Icon = ({ name, size = 20, className = "" }) => {
+// ─── ICONOS MINIMALISTAS (TRAZO FINO 1.5px) ──────────────────────────────
+const Icon = ({ name, size = 18, className = "", style = {} }) => {
   const icons = {
-    Home: <><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></>,
-    ClipboardList: <><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M15 2H9a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V3a1 1 0 0 0-1-1Z"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></>,
-    History: <><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 12"/><path d="M3 3v9h9"/><path d="M12 7v5l4 2"/></>,
-    FileText: <><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></>,
+    Home: <><path d="M3 9.5L12 3l9 6.5V20a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 20V9.5z"/><path d="M9 21.5V13h6v8.5"/></>,
+    ClipboardList: <><rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 2.5h6v3H9z"/><line x1="9" y1="11" x2="15" y2="11"/><line x1="9" y1="15" x2="13" y2="15"/></>,
+    History: <><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3.5 2"/></>,
+    FileText: <><path d="M14 2H6a1.5 1.5 0 0 0-1.5 1.5v17A1.5 1.5 0 0 0 6 22h12a1.5 1.5 0 0 0 1.5-1.5V7.5L14 2z"/><polyline points="14 2 14 8 19.5 8"/><line x1="8.5" y1="13" x2="15.5" y2="13"/><line x1="8.5" y1="17" x2="13" y2="17"/></>,
     ChevronRight: <path d="m9 18 6-6-6-6"/>,
-    User: <><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></>,
-    Settings: <><path d="M12.22 2h-.44a2 2 0 0 1-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.09a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.09a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.74v-.47a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.09a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></>,
+    ChevronLeft: <path d="m15 18-6-6 6-6"/>,
+    ArrowUpRight: <><line x1="7" y1="17" x2="17" y2="7"/><polyline points="8 7 17 7 17 16"/></>,
+    User: <><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="3.5"/></>,
+    Settings: <><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></>,
     ShieldCheck: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></>,
-    LogIn: <><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></>,
-    Search: <><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></>,
-    RefreshCw: <><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></>,
-    Info: <><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="8"/><line x1="12" x2="12.01" y2="16"/></>,
-    CheckCircle: <><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></>,
-    Clock: <><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>,
-    CloudLightning: <><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"/><polyline points="13 11 9 17 15 17 11 23"/></>,
-    Download: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></>,
-    Upload: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></>,
-    AlertTriangle: <><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></>,
+    LogIn: <><path d="M15 3h4a1.5 1.5 0 0 1 1.5 1.5v15A1.5 1.5 0 0 1 19 21h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></>,
+    LogOut: <><path d="M9 21H5a1.5 1.5 0 0 1-1.5-1.5v-15A1.5 1.5 0 0 1 5 3h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></>,
+    Search: <><circle cx="11" cy="11" r="7.5"/><path d="m20.5 20.5-4.2-4.2"/></>,
+    RefreshCw: <><path d="M21 3v5h-5"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 21v-5h5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></>,
+    Info: <><circle cx="12" cy="12" r="9.5"/><line x1="12" x2="12" y1="8" y2="8.01"/><line x1="12" x2="12" y1="11.5" y2="16"/></>,
+    CheckCircle: <><circle cx="12" cy="12" r="9.5"/><polyline points="8.5 12.5 11 15 16 9.5"/></>,
+    Clock: <><circle cx="12" cy="12" r="9.5"/><polyline points="12 6.5 12 12 15.5 14"/></>,
+    CloudLightning: <><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"/><polyline points="13 11 9 17 15 17 11 22"/></>,
+    Download: <><path d="M20.5 15v4a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19v-4"/><polyline points="7.5 10.5 12 15 16.5 10.5"/><line x1="12" x2="12" y1="15" y2="3"/></>,
+    Upload: <><path d="M20.5 15v4a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19v-4"/><polyline points="16.5 7.5 12 3 7.5 7.5"/><line x1="12" y1="3" x2="12" y2="15"/></>,
+    AlertTriangle: <><path d="m21.2 18-8-14a1.4 1.4 0 0 0-2.4 0l-8 14A1.4 1.4 0 0 0 4 20h16a1.4 1.4 0 0 0 1.2-2Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="16.5" x2="12.01" y2="16.5"/></>,
     Check: <polyline points="20 6 9 17 4 12"/>,
-    Trash: <><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></>,
-    Menu: <><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></>,
+    Trash: <><polyline points="3.5 6 20.5 6"/><path d="M18.5 6v13.5a1.5 1.5 0 0 1-1.5 1.5H7a1.5 1.5 0 0 1-1.5-1.5V6m3 0V4a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 1 15.5 4v2"/></>,
+    Menu: <><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="15" y2="17"/></>,
     X: <><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>,
-    Filter: <><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></>,
-    Calendar: <><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></>,
-    Building: <><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path d="M3 9h6"/><path d="M3 15h6"/><path d="M15 7h2"/><path d="M15 11h2"/><path d="M15 15h2"/></>,
-    IdCard: <><rect width="20" height="14" x="2" y="5" rx="2"/><circle cx="8" cy="12" r="2"/><path d="M14 9h4"/><path d="M14 13h4"/></>,
-    MapPin: <><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></>,
-    Briefcase: <><rect width="20" height="14" x="2" y="7" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></>,
-    Phone: <><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.15 12a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.16 6.16l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></>,
-    Wrench: <><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></>,
+    Filter: <><polygon points="21 3 3 3 10 12.2 10 18.5 14 20.5 14 12.2 21 3"/></>,
+    Calendar: <><rect width="18" height="17" x="3" y="4.5" rx="1.5"/><line x1="16" x2="16" y1="2.5" y2="6"/><line x1="8" x2="8" y1="2.5" y2="6"/><line x1="3" x2="21" y1="9.5" y2="9.5"/></>,
+    Building: <><rect x="3.5" y="3" width="17" height="18" rx="1.5"/><path d="M9.5 3v18"/><path d="M3.5 9h6"/><path d="M3.5 15h6"/><path d="M14 7.5h3"/><path d="M14 11.5h3"/><path d="M14 15.5h3"/></>,
+    IdCard: <><rect width="20" height="14" x="2" y="5" rx="1.5"/><circle cx="8" cy="12" r="2"/><path d="M13.5 9.5h4.5"/><path d="M13.5 13.5h3.5"/></>,
+    MapPin: <><path d="M19.5 10c0 5.5-7.5 11.5-7.5 11.5S4.5 15.5 4.5 10a7.5 7.5 0 0 1 15 0Z"/><circle cx="12" cy="10" r="2.5"/></>,
+    Briefcase: <><rect width="20" height="13.5" x="2" y="7" rx="1.5"/><path d="M16 20.5V5a1.5 1.5 0 0 0-1.5-1.5h-5A1.5 1.5 0 0 0 8 5v15.5"/></>,
+    Phone: <><path d="M21.5 16.9v2.8a1.8 1.8 0 0 1-2 1.8 19.5 19.5 0 0 1-8.5-3 19.2 19.2 0 0 1-5.9-5.9 19.5 19.5 0 0 1-3-8.5 1.8 1.8 0 0 1 1.8-2h2.8a1.8 1.8 0 0 1 1.8 1.5c.12.9.34 1.8.65 2.65a1.8 1.8 0 0 1-.4 1.9L7.6 9.3a15.5 15.5 0 0 0 6 6l1.15-1.15a1.8 1.8 0 0 1 1.9-.4c.85.31 1.75.53 2.65.65a1.8 1.8 0 0 1 1.7 2.5z"/></>,
+    Wrench: <><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.5-3.5a5.8 5.8 0 0 1-7.6 7.6l-6.8 6.8a2 2 0 0 1-2.8-2.8l6.8-6.8a5.8 5.8 0 0 1 7.6-7.6l-3.7 3.3z"/></>
   };
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24"
-      fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      {icons[name] || <circle cx="12" cy="12" r="10"/>}
+      fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"
+      className={className} style={style}>
+      {icons[name] || <circle cx="12" cy="12" r="9"/>}
     </svg>
   );
 };
 
-// ─── COMPONENTES OPTIMIZADOS ──────────────────────────────────────────────
+// ─── SPINNER CORPORATIVO MODERNO (DOBLE ÓRBITA + ESCANEO) ─────────────────
+const ModernLoader = ({ icon = "FileText", label = "Cargando...", sublabel = "" }) => (
+  <div className="flex flex-col items-center justify-center py-6 px-4 select-none animate-fade-in">
+    <div className="relative w-20 h-20 flex items-center justify-center mb-6">
+      {/* Halo expansivo sutil */}
+      <div className="absolute inset-1.5 rounded-full border border-g4sRed/30 security-pulse-ring"></div>
+
+      {/* Anillo orbital exterior Royal Blue (sentido horario) */}
+      <svg className="absolute inset-0 w-full h-full loader-orbit-cw" viewBox="0 0 80 80" fill="none">
+        <circle cx="40" cy="40" r="36" stroke="rgba(16, 37, 63, 0.08)" strokeWidth="2" />
+        <circle
+          cx="40" cy="40" r="36"
+          stroke="#10253F"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeDasharray="76 160"
+        />
+      </svg>
+
+      {/* Anillo orbital interior G4S Red (sentido antihorario) */}
+      <svg className="absolute inset-2.5 w-[60px] h-[60px] loader-orbit-ccw" viewBox="0 0 60 60" fill="none">
+        <circle cx="30" cy="30" r="26" stroke="rgba(228, 0, 43, 0.09)" strokeWidth="1.8" />
+        <circle
+          cx="30" cy="30" r="26"
+          stroke="#E4002B"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeDasharray="44 125"
+        />
+      </svg>
+
+      {/* Núcleo central en cristal esmerilado */}
+      <div className="relative z-10 w-10 h-10 rounded-full bg-white/85 backdrop-blur-md border border-white shadow-sm flex items-center justify-center loader-core-breathe">
+        <Icon name={icon} size={18} className="text-g4sRed" />
+      </div>
+    </div>
+
+    {/* Barra fina de escaneo progresivo */}
+    <div className="w-44 h-[2px] bg-[#10253F]/10 rounded-full overflow-hidden mb-3.5">
+      <div className="w-1/2 h-full bg-gradient-to-r from-transparent via-g4sRed to-royalBlue security-scan-bar"></div>
+    </div>
+
+    <div className="text-[11px] font-semibold text-royalBlue uppercase tracking-[0.22em] text-center">
+      {label}
+    </div>
+    {sublabel && (
+      <div className="text-[11px] text-coolGrey font-light tracking-wide mt-1 text-center max-w-xs">
+        {sublabel}
+      </div>
+    )}
+  </div>
+);
+
+// ─── UTILIDADES UI Y ESTADOS ──────────────────────────────────────────────
+const getStatusBadgeColor = (status) => {
+  if (!status || status === 'None') return 'bg-gray-50 text-coolGrey border border-gray-200';
+  const s = status.toString().toLowerCase();
+  if (s.includes('confiable') && !s.includes('no confiable')) return 'bg-emerald-50 text-emerald-700 border border-emerald-200/80';
+  if (s.includes('proceso') || s.includes('en proceso')) return 'bg-[#10253F]/[0.06] text-royalBlue border border-[#10253F]/15';
+  if (s.includes('cancelado') || s.includes('no confiable')) return 'bg-[#E4002B]/[0.07] text-g4sRed border border-[#E4002B]/20';
+  if (s.includes('pendiente')) return 'bg-amber-50 text-amber-700 border border-amber-200/80';
+  if (s.includes('creada') || s.includes('ingresada')) return 'bg-gray-100 text-gray-600 border border-gray-200';
+  return 'bg-[#CCB9AB]/25 text-royalBlue border border-[#CCB9AB]/60';
+};
+
+// ─── FILA DE SOLICITUD OPTIMIZADA ─────────────────────────────────────────
 const RequestRow = React.memo(({ req, onClick }) => (
   <div onClick={onClick}
-    className="grid grid-cols-12 gap-2 p-3 border-b hover:bg-gray-50 cursor-pointer text-[10px] items-center transition-colors">
-    <div className="col-span-1 font-bold text-blue-600 truncate">{req.NSolicitud || req.ID_SolicitudesConfiabilidad}</div>
-    <div className="col-span-2 text-gray-500">{formatDateCO(req.FechaSolicitud?.value || req.FechaSolicitud)}</div>
-    <div className="col-span-1 font-mono truncate">{req.Identificacion}</div>
-    <div className="col-span-2 flex flex-col">
-      <span className="truncate font-medium text-gray-700">{req.NombreCompleto}</span>
-      {req.Cargo && <span className="text-[9px] text-gray-400 uppercase truncate">{req.Cargo}</span>}
+    className="grid grid-cols-12 gap-2 px-4 py-3 border-b border-gray-100 hover:bg-[#10253F]/[0.025] cursor-pointer text-[11px] items-center transition-colors group">
+    <div className="col-span-1 font-semibold text-royalBlue group-hover:text-g4sRed transition-colors truncate">{req.NSolicitud || req.ID_SolicitudesConfiabilidad}</div>
+    <div className="col-span-2 text-coolGrey font-normal">{formatDateCO(req.FechaSolicitud?.value || req.FechaSolicitud)}</div>
+    <div className="col-span-1 font-mono text-[10px] text-royalBlue/80 truncate">{req.Identificacion}</div>
+    <div className="col-span-2 flex flex-col pr-2">
+      <span className="truncate font-semibold text-royalBlue">{req.NombreCompleto}</span>
+      {req.Cargo && <span className="text-[9.5px] text-coolGrey uppercase tracking-wide truncate">{req.Cargo}</span>}
     </div>
-    <div className="col-span-1 text-center"><span className={`inline-flex items-center justify-center w-20 h-[22px] rounded text-[9px] font-bold uppercase ${getStatusBadgeColor(req.EstadoActual)}`}>{req.EstadoActual}</span></div>
-    <div className="col-span-1 text-center">{req.EstadoActualEP ? <span className="inline-flex items-center justify-center w-20 h-[22px] rounded text-[9px] font-bold uppercase bg-purple-100 text-purple-700 border border-purple-200 truncate">{req.EstadoActualEP}</span> : <span className="text-gray-300">-</span>}</div>
-    <div className="col-span-1 text-center text-gray-500">{formatDateCO(req.ProgramacionVisita, false) || '-'}</div>
-    <div className="col-span-1 text-center text-gray-500">{formatDateCO(req.ProgramacionPoligrafia, false) || '-'}</div>
-    <div className="col-span-1 text-center text-gray-500">{formatDateCO(req.FechaEntregaECP, false) || '-'}</div>
-    <div className="col-span-1 text-center text-gray-500">{formatDateCO(req.FechaEntregaEP, false) || '-'}</div>
+    <div className="col-span-1 text-center">
+      <span className={`inline-flex items-center justify-center px-2 w-24 h-[21px] rounded-[4px] text-[9px] font-semibold uppercase tracking-wider truncate ${getStatusBadgeColor(req.EstadoActual)}`}>{req.EstadoActual}</span>
+    </div>
+    <div className="col-span-1 text-center">
+      {req.EstadoActualEP
+        ? <span className="inline-flex items-center justify-center px-2 w-20 h-[21px] rounded-[4px] text-[9px] font-semibold uppercase tracking-wider bg-[#CCB9AB]/20 text-royalBlue border border-[#CCB9AB]/50 truncate">{req.EstadoActualEP}</span>
+        : <span className="text-gray-300">-</span>}
+    </div>
+    <div className="col-span-1 text-center text-coolGrey text-[10.5px]">{formatDateCO(req.ProgramacionVisita, false) || '-'}</div>
+    <div className="col-span-1 text-center text-coolGrey text-[10.5px]">{formatDateCO(req.ProgramacionPoligrafia, false) || '-'}</div>
+    <div className="col-span-1 text-center text-coolGrey text-[10.5px]">{formatDateCO(req.FechaEntregaECP, false) || '-'}</div>
+    <div className="col-span-1 text-center text-coolGrey text-[10.5px]">{formatDateCO(req.FechaEntregaEP, false) || '-'}</div>
   </div>
 ));
 
-// ─── UTILIDADES UI ────────────────────────────────────────────────────────
 const Toast = ({ message, type = 'info', onClose }) => {
   useEffect(() => { const t = setTimeout(onClose, 4000); return () => clearTimeout(t); }, [onClose]);
-  const colors = { info: 'text-blue-500', success: 'text-green-500', error: 'text-red-500', warning: 'text-yellow-500' };
+  const colors = { info: 'text-royalBlue', success: 'text-emerald-600', error: 'text-g4sRed', warning: 'text-amber-600' };
   const iconMap = { info: 'Info', success: 'CheckCircle', error: 'AlertTriangle', warning: 'AlertTriangle' };
   return (
     <div className="toast">
-      <Icon name={iconMap[type] || 'Info'} className={colors[type] || colors.info} size={20}/>
-      <span className="text-sm text-gray-700 font-medium">{message}</span>
-      <button onClick={onClose} className="ml-2 text-gray-300 hover:text-gray-500"><Icon name="X" size={14}/></button>
+      <Icon name={iconMap[type] || 'Info'} className={colors[type] || colors.info} size={18}/>
+      <span className="text-xs text-royalBlue font-normal tracking-wide">{message}</span>
+      <button onClick={onClose} className="ml-2 text-coolGrey hover:text-royalBlue transition-colors"><Icon name="X" size={14}/></button>
     </div>
   );
-};
-
-const getStatusBadgeColor = (status) => {
-  if (!status || status === 'None') return 'bg-gray-100 text-gray-600 border border-gray-200';
-  const s = status.toString().toLowerCase();
-  if (s.includes('confiable'))    return 'bg-green-100 text-green-700 border border-green-200';
-  if (s.includes('proceso') || s.includes('en proceso')) return 'bg-blue-100 text-blue-700 border border-blue-200';
-  if (s.includes('cancelado') || s.includes('no confiable')) return 'bg-red-100 text-red-700 border border-red-200';
-  if (s.includes('pendiente'))    return 'bg-orange-100 text-orange-700 border border-orange-200';
-  if (s.includes('creada') || s.includes('ingresada')) return 'bg-gray-100 text-gray-500 border border-gray-200';
-  return 'bg-yellow-100 text-yellow-700 border border-yellow-200';
 };
 
 const ToggleSwitch = ({ value, onChange, label, subLabel }) => (
   <div className="flex items-center justify-between py-1">
     <div className="flex flex-col">
-      <div className="text-sm font-bold text-gray-700">{label} <span className="text-red-500">*</span></div>
-      {subLabel && <div className="text-xs text-gray-400 leading-tight mt-0.5">{subLabel}</div>}
+      <div className="text-sm font-normal text-royalBlue">{label} <span className="text-g4sRed">*</span></div>
+      {subLabel && <div className="text-xs text-coolGrey leading-tight mt-0.5">{subLabel}</div>}
     </div>
     <div className="toggle-group flex-shrink-0 ml-4">
       <button type="button" onClick={() => onChange(false)} className={`toggle-btn ${value === false ? 'toggle-btn-no' : 'toggle-btn-inactive'}`}>NO</button>
@@ -194,7 +262,7 @@ const ToggleSwitch = ({ value, onChange, label, subLabel }) => (
 
 const SearchableSelect = ({ options, value, onChange, placeholder = "Seleccionar...", label, required }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [search, setSearch]   = useState('');
+  const [search, setSearch] = useState('');
   const containerRef = useRef(null);
 
   const filteredOptions = useMemo(() => {
@@ -216,29 +284,29 @@ const SearchableSelect = ({ options, value, onChange, placeholder = "Seleccionar
 
   return (
     <div className="flex flex-col relative" ref={containerRef}>
-      {label && <label className="text-[10px] font-black text-gray-500 uppercase tracking-wider mb-1.5 block">{label} {required && <span className="text-vividRed">*</span>}</label>}
+      {label && <label className="text-[10px] font-semibold text-coolGrey uppercase tracking-[0.12em] mb-1.5 block">{label} {required && <span className="text-g4sRed">*</span>}</label>}
       <div onClick={() => setIsOpen(!isOpen)}
-        className="w-full border border-gray-200 rounded-xl p-2.5 text-xs bg-white flex items-center justify-between cursor-pointer hover:border-gray-300 transition-all min-h-[38px]">
-        <span className={selectedLabel ? "text-gray-800 font-bold" : "text-gray-400"}>{selectedLabel || placeholder}</span>
-        <Icon name="ChevronRight" size={14} className={`text-gray-400 transition-transform ${isOpen ? 'rotate-90' : 'rotate-0'}`}/>
+        className="w-full border border-gray-200 rounded-md px-3 py-2 text-xs bg-white flex items-center justify-between cursor-pointer hover:border-gray-300 transition-all min-h-[38px]">
+        <span className={selectedLabel ? "text-royalBlue font-semibold truncate" : "text-coolGrey"}>{selectedLabel || placeholder}</span>
+        <Icon name="ChevronRight" size={14} className={`text-coolGrey transition-transform flex-shrink-0 ml-1 ${isOpen ? 'rotate-90' : 'rotate-0'}`}/>
       </div>
 
       {isOpen && (
-        <div className="absolute z-[60] top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-xl shadow-2xl overflow-hidden animate-fade-in flex flex-col max-h-64">
-          <div className="p-2 border-b border-gray-100 bg-gray-50">
+        <div className="absolute z-[60] top-full left-0 right-0 mt-1 bg-white border border-gray-200 rounded-md shadow-xl overflow-hidden animate-fade-in flex flex-col max-h-64">
+          <div className="p-2 border-b border-gray-100 bg-gray-50/70">
             <div className="relative">
-              <Icon name="Search" size={12} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400"/>
+              <Icon name="Search" size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-coolGrey"/>
               <input autoFocus type="text" value={search} onChange={e => setSearch(e.target.value)}
-                placeholder="Buscar..." className="w-full pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:ring-1 focus:ring-vividBlue outline-none"/>
+                placeholder="Buscar..." className="w-full pl-8 pr-3 py-1.5 text-xs border border-gray-200 rounded focus:border-royalBlue outline-none bg-white"/>
             </div>
           </div>
           <div className="overflow-y-auto flex-1 custom-scrollbar">
             {filteredOptions.length === 0 ? (
-              <div className="p-4 text-center text-gray-400 text-xs italic">No hay resultados.</div>
+              <div className="p-4 text-center text-coolGrey text-xs">No hay resultados.</div>
             ) : (
               filteredOptions.map(o => (
                 <div key={o.value} onClick={() => { onChange(o.value); setIsOpen(false); setSearch(''); }}
-                  className={`px-4 py-2 text-xs cursor-pointer transition-colors ${String(o.value) === String(value) ? 'bg-vividBlue text-white font-bold' : 'text-gray-700 hover:bg-gray-100'}`}>
+                  className={`px-3.5 py-2 text-xs cursor-pointer transition-colors ${String(o.value) === String(value) ? 'bg-royalBlue text-white font-semibold' : 'text-royalBlue hover:bg-gray-50'}`}>
                   {o.label}
                 </div>
               ))
@@ -252,10 +320,10 @@ const SearchableSelect = ({ options, value, onChange, placeholder = "Seleccionar
 
 const FormSection = ({ icon, title, children }) => (
   <div>
-    <div className="flex items-center gap-2 mb-4">
-      <Icon name={icon} size={14} style={{ color: '#10253F' }} />
-      <span className="text-[10px] font-black uppercase tracking-widest" style={{ color: '#10253F' }}>{title}</span>
-      <div className="flex-1 h-px bg-gray-200 ml-1"></div>
+    <div className="flex items-center gap-2.5 mb-5">
+      <Icon name={icon} size={15} className="text-g4sRed" />
+      <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-royalBlue">{title}</span>
+      <div className="flex-1 h-px bg-gray-100 ml-2"></div>
     </div>
     <div>{children}</div>
   </div>
@@ -263,42 +331,42 @@ const FormSection = ({ icon, title, children }) => (
 
 const AlertModal = ({ show, title, message, items, onClose, type = 'error' }) => {
   if (!show) return null;
-  const colors = {
-    error:   { bg: 'bg-red-100',    icon: 'text-red-500',    btn: 'bg-red-600 hover:bg-red-700',    list: 'bg-red-50 border-red-100 text-red-800' },
-    warning: { bg: 'bg-yellow-100', icon: 'text-yellow-500', btn: 'bg-yellow-600 hover:bg-yellow-700', list: 'bg-yellow-50 border-yellow-100 text-yellow-800' }
-  };
-  const theme = colors[type] || colors.error;
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-black/40 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white p-8 rounded-3xl shadow-2xl text-center max-w-sm w-full border border-gray-100 transform animate-scale-in">
-        <div className={`w-20 h-20 ${theme.bg} rounded-full flex items-center justify-center mx-auto mb-6 shadow-sm`}>
-          <Icon name="AlertTriangle" size={40} className={theme.icon} />
+  const isWarn = type === 'warning';
+  return ReactDOM.createPortal(
+    <div onClick={onClose} className="fixed inset-0 w-screen h-screen z-[9995] flex items-center justify-center p-6 glass-fullscreen-overlay animate-fade-in">
+      <div onClick={e => e.stopPropagation()} className="glass-modal-card p-8 rounded-2xl text-center max-w-md w-full animate-scale-in relative overflow-hidden">
+        <div className={`absolute top-0 inset-x-0 h-[2.5px] ${isWarn ? 'bg-amber-500' : 'bg-g4sRed'}`}></div>
+        <div className={`w-12 h-12 ${isWarn ? 'bg-amber-50/90 text-amber-600 border-amber-200/70' : 'bg-[#E4002B]/[0.08] text-g4sRed border-[#E4002B]/20'} border rounded-2xl flex items-center justify-center mx-auto mb-5`}>
+          <Icon name="AlertTriangle" size={24} />
         </div>
-        <h2 className="text-2xl font-bold text-gray-800 mb-2">{title}</h2>
+        <h2 className="text-xl font-semibold text-royalBlue mb-2 tracking-wide">{title}</h2>
         {items && items.length > 0 ? (
-          <div className={`text-left ${theme.list} p-4 rounded-xl border mb-6 max-h-60 overflow-y-auto`}>
-            <p className="font-bold text-xs mb-2 uppercase">Detalles ({items.length}):</p>
-            <ul className="list-disc list-inside text-sm space-y-1">
+          <div className="text-left bg-white/65 p-4 rounded-xl border border-white/80 mb-6 max-h-60 overflow-y-auto custom-scrollbar">
+            <p className="font-semibold text-[10px] text-coolGrey mb-2 uppercase tracking-widest">Campos requeridos o novedades ({items.length}):</p>
+            <ul className="list-disc list-inside text-xs text-royalBlue space-y-1.5">
               {items.map((item, idx) => <li key={idx}>{item}</li>)}
             </ul>
           </div>
-        ) : <p className="text-gray-500 mb-6 text-sm">{message}</p>}
-        <button onClick={onClose} className={`w-full ${theme.btn} text-white font-bold py-3 px-6 rounded-xl shadow-lg transition btn-action`}>Entendido</button>
+        ) : <p className="text-royalBlue/75 mb-6 text-sm">{message}</p>}
+        <button onClick={onClose} className={`w-full ${isWarn ? 'bg-amber-600 hover:bg-amber-700 text-white' : 'btn-corp-primary'} py-2.5 px-6 rounded-lg text-xs tracking-widest uppercase shadow-sm`}>
+          Entendido
+        </button>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
-// ─── VISTA PREVIA DE ARCHIVOS (MENSAJES NEUTROS Y SEGUROS) ─────────────────
+// ─── VISOR DE DOCUMENTOS EN GLASSMORFISMO DE PANTALLA COMPLETA ────────────
 const FilePreviewModal = ({ file, onClose }) => {
-  const [fileUrl, setFileUrl] = React.useState(null);
+  const [fileUrl, setFileUrl]   = React.useState(null);
   const [fileType, setFileType] = React.useState(null);
-  const [loading, setLoading] = React.useState(true);
-  const [error, setError] = React.useState(null);
+  const [loading, setLoading]   = React.useState(true);
+  const [error, setError]       = React.useState(null);
 
   React.useEffect(() => {
     if (!file || !file.name) return;
-    
+
     let urlToRevoke = null;
     setLoading(true);
     setError(null);
@@ -310,7 +378,7 @@ const FilePreviewModal = ({ file, onClose }) => {
         if (response.success && response.base64) {
           const mime = response.mimeType || 'application/pdf';
           setFileType(mime);
-          
+
           const byteCharacters = atob(response.base64);
           const byteNumbers = new Array(byteCharacters.length);
           for (let i = 0; i < byteCharacters.length; i++) {
@@ -318,7 +386,7 @@ const FilePreviewModal = ({ file, onClose }) => {
           }
           const byteArray = new Uint8Array(byteNumbers);
           const blob = new Blob([byteArray], { type: mime });
-          
+
           urlToRevoke = URL.createObjectURL(blob);
           setFileUrl(urlToRevoke);
         } else {
@@ -337,61 +405,112 @@ const FilePreviewModal = ({ file, onClose }) => {
     };
   }, [file]);
 
-  if (!file || !file.name) return null;
-  const isImage = fileType && fileType.startsWith('image/');
+  React.useEffect(() => {
+    if (!file || !file.name) return;
+    const handleKeyDown = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [file, onClose]);
 
-  return (
-    <div className="fixed inset-0 z-[110] flex items-center justify-center p-4 md:p-6 bg-black/70 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-5xl h-full max-h-[90vh] flex flex-col overflow-hidden animate-scale-in">
-        <div className="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-100 text-blue-600 rounded-lg shadow-sm">
-              <Icon name="FileText" size={18}/>
+  if (!file || !file.name) return null;
+  const isImage = !loading && !error && fileType && fileType.startsWith('image/');
+
+  return ReactDOM.createPortal(
+    <div
+      onClick={onClose}
+      className="fixed inset-0 w-screen h-screen z-[9995] flex items-center justify-center p-4 md:p-8 glass-fullscreen-overlay animate-fade-in"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className={`glass-modal-card rounded-2xl w-full ${isImage ? 'max-w-4xl max-h-[88vh]' : 'max-w-lg'} flex flex-col overflow-hidden animate-scale-in relative transition-all duration-300`}
+      >
+        {/* Línea superior sutil corporativa */}
+        <div className="absolute top-0 inset-x-0 h-[2.5px] bg-gradient-to-r from-royalBlue via-g4sRed to-royalBlue opacity-90"></div>
+
+        {/* Cabecera translúcida integrada al cristal */}
+        <div className="px-6 py-4 border-b border-white/60 bg-white/35 flex justify-between items-center gap-4">
+          <div className="flex items-center gap-3 overflow-hidden">
+            <div className="w-9 h-9 bg-white/80 border border-white text-royalBlue rounded-lg shadow-sm flex items-center justify-center flex-shrink-0">
+              <Icon name="FileText" size={17} className="text-g4sRed"/>
             </div>
-            <h3 className="font-bold text-gray-800 truncate max-w-md">{file.label || file.name}</h3>
+            <div className="overflow-hidden">
+              <div className="text-[9.5px] font-semibold uppercase tracking-[0.18em] text-coolGrey">Visor de Soportes</div>
+              <h3 className="font-semibold text-sm text-royalBlue truncate max-w-xs sm:max-w-md">{file.label || file.name}</h3>
+            </div>
           </div>
-          <button onClick={onClose} className="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors">
-            <Icon name="X" size={24}/>
+          <button
+            onClick={onClose}
+            title="Cerrar visor"
+            className="w-8 h-8 flex items-center justify-center text-coolGrey hover:text-g4sRed bg-white/55 hover:bg-white border border-white/80 rounded-lg transition-all flex-shrink-0"
+          >
+            <Icon name="X" size={17}/>
           </button>
         </div>
-        
-        <div className="flex-1 bg-gray-200 relative flex items-center justify-center overflow-hidden">
+
+        {/* Cuerpo continuo en cristal esmerilado */}
+        <div className="flex-1 relative flex items-center justify-center overflow-auto p-6 md:p-10">
           {loading && (
-            <div className="flex flex-col items-center gap-3">
-              <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-              {/* Tarea 1: Mensaje neutro sin indicios de arquitectura */}
-              <span className="text-gray-500 font-bold text-sm">Cargando documento...</span>
-            </div>
+            <ModernLoader
+              icon="FileText"
+              label="Cargando documento"
+              sublabel="Preparando archivo para visualización segura..."
+            />
           )}
-          
+
           {error && (
-            <div className="flex flex-col items-center gap-2 text-red-500 bg-white p-6 rounded-2xl shadow-sm">
-              <Icon name="AlertTriangle" size={32} />
-              <span className="font-bold text-center">{error}</span>
+            <div className="flex flex-col items-center text-center py-4 px-2 max-w-sm animate-fade-in">
+              <div className="w-14 h-14 rounded-2xl bg-[#E4002B]/[0.08] border border-[#E4002B]/20 text-g4sRed flex items-center justify-center mb-4">
+                <Icon name="AlertTriangle" size={26} />
+              </div>
+              <h4 className="text-base font-semibold text-royalBlue mb-1">No se pudo abrir el documento</h4>
+              <p className="text-xs text-royalBlue/70 leading-relaxed mb-6">{error}</p>
+              <button onClick={onClose} className="px-6 py-2.5 bg-white/80 hover:bg-white text-royalBlue border border-white rounded-lg text-[11px] font-semibold uppercase tracking-wider shadow-sm transition-all">
+                Cerrar ventana
+              </button>
             </div>
           )}
-          
+
           {(!loading && !error && fileUrl) && (
             isImage ? (
-              <div className="p-4 w-full h-full flex justify-center items-center">
-                <img src={fileUrl} alt="Vista Previa" className="max-w-full max-h-full object-contain shadow-lg rounded-lg" />
+              <div className="w-full flex flex-col items-center gap-5 animate-fade-in">
+                <div className="p-2 bg-white/60 border border-white/85 rounded-xl shadow-sm max-h-[62vh] overflow-hidden flex items-center justify-center">
+                  <img src={fileUrl} alt="Vista Previa" className="max-w-full max-h-[58vh] object-contain rounded-lg" />
+                </div>
+                <div className="flex flex-wrap justify-center gap-3">
+                  <a href={fileUrl} target="_blank" rel="noreferrer"
+                     className="px-6 py-2.5 btn-corp-navy rounded-lg text-[11px] flex items-center gap-2 shadow-md">
+                    <Icon name="ArrowUpRight" size={15} /> Abrir en nueva pestaña
+                  </a>
+                  <a href={fileUrl} download={file.name}
+                     className="px-6 py-2.5 bg-white/80 hover:bg-white text-royalBlue border border-white/90 hover:border-gray-300 rounded-lg text-[11px] font-semibold uppercase tracking-wider flex items-center gap-2 shadow-sm transition-all">
+                    <Icon name="Download" size={15} /> Descargar Archivo
+                  </a>
+                </div>
               </div>
             ) : (
-              <div className="flex flex-col items-center justify-center p-8 text-center h-full w-full bg-white">
-                <Icon name="FileText" size={64} className="text-gray-300 mb-4" />
-                <h4 className="text-xl font-bold text-gray-700 mb-2">Documento Listo</h4>
-                {/* Tarea 1: Mensaje neutro sin mención a servidores ni proxies */}
-                <p className="text-sm text-gray-500 max-w-md mb-8">
+              <div className="flex flex-col items-center justify-center text-center w-full py-2 animate-fade-in">
+                <div className="relative mb-5">
+                  <div className="w-16 h-16 rounded-2xl bg-white/85 border border-white shadow-sm flex items-center justify-center text-royalBlue">
+                    <Icon name="FileText" size={30} className="text-royalBlue" />
+                  </div>
+                  <div className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-emerald-600 text-white border-2 border-white flex items-center justify-center shadow-sm">
+                    <Icon name="Check" size={12} />
+                  </div>
+                </div>
+
+                <h4 className="text-2xl font-light text-royalBlue tracking-wide mb-1.5">Documento Listo</h4>
+                <p className="text-xs text-royalBlue/70 max-w-sm mb-7 leading-relaxed">
                   El documento está listo. Selecciona una opción para continuar:
                 </p>
-                <div className="flex flex-col md:flex-row gap-4">
-                  <a href={fileUrl} target="_blank" rel="noreferrer" 
-                     className="px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-black uppercase text-[11px] flex items-center gap-2 shadow-lg transition-all">
-                    <Icon name="Search" size={16} /> Abrir en nueva pestaña
+
+                <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+                  <a href={fileUrl} target="_blank" rel="noreferrer"
+                     className="px-6 py-3 btn-corp-navy rounded-lg text-[11px] flex items-center justify-center gap-2 shadow-md">
+                    <Icon name="Search" size={15} /> Abrir en nueva pestaña
                   </a>
-                  <a href={fileUrl} download={file.name} 
-                     className="px-6 py-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-xl font-black uppercase text-[11px] flex items-center gap-2 shadow-sm transition-all">
-                    <Icon name="Download" size={16} /> Descargar Archivo
+                  <a href={fileUrl} download={file.name}
+                     className="px-6 py-3 bg-white/80 hover:bg-white text-royalBlue border border-white/90 hover:border-gray-300 rounded-lg text-[11px] font-semibold uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm transition-all">
+                    <Icon name="Download" size={15} /> Descargar Archivo
                   </a>
                 </div>
               </div>
@@ -399,16 +518,17 @@ const FilePreviewModal = ({ file, onClose }) => {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
 // ─── DETALLE DE SOLICITUD ─────────────────────────────────────────────────
 const RequestDetail = ({ requestId, onBack, preloadedData }) => {
-  const [detailData, setDetailData] = useState(null);
-  const [loading, setLoading]       = useState(true);
-  const [error, setError]           = useState(null);
-  const [fileStates, setFileStates] = useState({});
+  const [detailData, setDetailData]   = useState(null);
+  const [loading, setLoading]         = useState(true);
+  const [error, setError]             = useState(null);
+  const [fileStates, setFileStates]   = useState({});
   const [previewFile, setPreviewFile] = useState(null);
 
   useEffect(() => {
@@ -425,12 +545,11 @@ const RequestDetail = ({ requestId, onBack, preloadedData }) => {
     let path = null;
     if (typeof input === 'string') path = input;
     else if (typeof input === 'object' && input !== null) path = input.InformeEstudioPoligrafia || input.Documento || input.URL || input.Archivo || input.NombreArchivo;
-    
+
     if (!path) return alert("Datos de documento inválidos o sin ruta.");
     const filename = path.split(/[/\\]/).pop();
     if (!filename) return alert("No se pudo obtener el nombre del archivo.");
-    
-    // Tarea 1: Mensaje neutro de descarga
+
     updateFileStatus(filename, 'loading', 'Descargando documento...');
 
     try {
@@ -464,81 +583,84 @@ const RequestDetail = ({ requestId, onBack, preloadedData }) => {
   };
 
   if (loading) return (
-    <div className="flex items-center justify-center h-full p-10 flex-col gap-4">
-      <div className="w-12 h-12 border-4 border-appBlue border-t-transparent rounded-full animate-spin"></div>
-      <p className="text-sm text-gray-500">Cargando detalles de la solicitud...</p>
+    <div className="flex items-center justify-center min-h-[calc(100vh-3.5rem)] p-6 animate-fade-in relative overflow-hidden">
+      <div className="pointer-events-none absolute w-72 h-72 rounded-full bg-royalBlue/[0.04] blur-3xl"></div>
+      <div className="pointer-events-none absolute w-56 h-56 rounded-full bg-g4sRed/[0.04] blur-3xl translate-x-16 translate-y-10"></div>
+      <div className="glass-stat-card rounded-2xl px-10 py-9 max-w-sm w-full relative z-10">
+        <ModernLoader
+          icon="ClipboardList"
+          label="Cargando expediente"
+          sublabel="Consultando trazabilidad y documentos asociados..."
+        />
+      </div>
     </div>
   );
+
   if (error) return (
     <div className="p-10 text-center">
-      <Icon name="AlertTriangle" size={40} className="text-red-500 mx-auto mb-3"/>
-      <p className="text-red-600 font-bold mb-2">Error al cargar detalle</p>
-      <p className="text-sm text-gray-500 mb-4">{error}</p>
-      <button onClick={onBack} className="text-blue-600 underline text-sm">Volver al listado</button>
+      <Icon name="AlertTriangle" size={32} className="text-g4sRed mx-auto mb-3"/>
+      <p className="text-royalBlue font-semibold mb-1">Error al cargar detalle</p>
+      <p className="text-xs text-coolGrey mb-5">{error}</p>
+      <button onClick={onBack} className="btn-corp-outline px-4 py-2 rounded-md text-xs">Volver al listado</button>
     </div>
   );
 
   const header = detailData?.header || preloadedData;
 
   const Card = ({ title, children, count }) => (
-    <div className="bg-white rounded-xl shadow-sm border border-gray-200 mb-4 overflow-hidden">
-      <div className="px-4 py-3 border-b border-gray-100 font-bold text-gray-700 text-sm uppercase flex justify-between">
+    <div className="bg-white rounded-lg border border-gray-200/90 mb-4 overflow-hidden">
+      <div className="px-5 py-3 border-b border-gray-100 font-semibold text-royalBlue text-[11px] uppercase tracking-[0.12em] flex justify-between items-center bg-gray-50/40">
         <span>{title}</span>
-        {count !== undefined && <span className="bg-gray-100 text-gray-600 px-2 rounded-full text-xs flex items-center">{count}</span>}
+        {count !== undefined && <span className="bg-white border border-gray-200 text-coolGrey px-2 py-0.5 rounded text-[10px]">{count}</span>}
       </div>
       <div>{children}</div>
     </div>
   );
 
   const DetailField = ({ label, value }) => (
-    <div className="border-b border-gray-50 pb-2 last:border-0">
-      <div className="text-[10px] font-bold text-gray-400 uppercase tracking-wide">{label}</div>
-      <div className="text-sm text-gray-700 font-medium break-words">{value || 'N/A'}</div>
+    <div className="border-b border-gray-50 pb-2.5 last:border-0">
+      <div className="text-[10px] font-semibold text-coolGrey uppercase tracking-wider mb-0.5">{label}</div>
+      <div className="text-sm text-royalBlue font-normal break-words">{value || 'N/A'}</div>
     </div>
   );
 
   const GenericList = ({ items, labelKey, dateKey }) => (
     items?.length > 0
       ? <ul className="divide-y divide-gray-100">{items.map((item, i) => (
-          <li key={i} className="p-3 text-sm hover:bg-gray-50">
-            <div className="font-medium text-gray-700">{item[labelKey] || JSON.stringify(item)}</div>
-            {dateKey && item[dateKey] && <div className="text-xs text-gray-400">{item[dateKey]}</div>}
+          <li key={i} className="px-5 py-3 text-xs hover:bg-gray-50/60">
+            <div className="font-normal text-royalBlue">{item[labelKey] || JSON.stringify(item)}</div>
+            {dateKey && item[dateKey] && <div className="text-[10px] text-coolGrey mt-0.5">{item[dateKey]}</div>}
           </li>
         ))}</ul>
-      : <div className="p-4 text-center text-xs text-gray-400 italic">No hay registros.</div>
+      : <div className="p-5 text-center text-xs text-coolGrey">No hay registros.</div>
   );
 
   const DownloadRow = ({ path, label, date, hidePreview }) => {
     if (!path) return null;
     const filename = path.split(/[/\\]/).pop();
     const fs = fileStates[filename] || {};
-    
-    const handlePreview = () => {
-      setPreviewFile({ name: path, label: label || filename });
-    };
 
     return (
-      <div className="flex items-center justify-between bg-blue-50 p-2.5 rounded border border-blue-100 mb-2">
+      <div className="flex items-center justify-between bg-[#F6F7F9] px-3 py-2.5 rounded-md border border-gray-200/80 mb-2">
         <div className="flex items-center gap-3 overflow-hidden flex-1">
-          <div className="bg-white p-1.5 rounded-full text-blue-600 shadow-sm min-w-[28px]"><Icon name="FileText" size={14}/></div>
+          <div className="bg-white p-1.5 rounded border border-gray-200 text-royalBlue min-w-[28px] flex items-center justify-center"><Icon name="FileText" size={14}/></div>
           <div className="flex-1 overflow-hidden">
-            <div className="text-xs font-bold text-blue-900 truncate">{label || filename}</div>
-            {date && <div className="text-[9px] text-blue-400">{date}</div>}
-            {fs.message && <div className={`text-[9px] font-bold ${fs.status==='success'?'text-green-600':'text-blue-500'}`}>{fs.message}</div>}
+            <div className="text-xs font-semibold text-royalBlue truncate">{label || filename}</div>
+            {date && <div className="text-[10px] text-coolGrey">{date}</div>}
+            {fs.message && <div className={`text-[10px] font-semibold ${fs.status==='success'?'text-emerald-600':'text-royalBlue'}`}>{fs.message}</div>}
           </div>
         </div>
-        
-        <div className="flex items-center gap-2 ml-2">
+
+        <div className="flex items-center gap-1.5 ml-2">
           {!hidePreview && (
-            <button onClick={handlePreview} title="Previsualizar archivo"
-              className="p-2 rounded-lg bg-white text-blue-600 hover:bg-blue-100 shadow-sm transition">
-              <Icon name="Search" size={15} />
+            <button onClick={() => setPreviewFile({ name: path, label: label || filename })} title="Previsualizar archivo"
+              className="p-1.5 rounded bg-white border border-gray-200 text-royalBlue hover:border-royalBlue transition">
+              <Icon name="Search" size={14} />
             </button>
           )}
-          
           <button onClick={() => handleDownload(path)} disabled={fs.status==='loading'} title="Descargar archivo"
-            className={`p-2 rounded-lg transition ${fs.status==='loading' ? 'opacity-50 cursor-not-allowed' : 'bg-white text-blue-600 hover:bg-blue-600 hover:text-white shadow-sm'}`}>
-            <Icon name={fs.status==='loading'?'RefreshCw':'Download'} size={15} className={fs.status==='loading'?'animate-spin':''}/>
+            className={`p-1.5 rounded border transition ${fs.status==='loading' ? 'opacity-50 cursor-not-allowed bg-gray-100' : 'bg-white border-gray-200 text-royalBlue hover:bg-royalBlue hover:text-white hover:border-royalBlue'}`}>
+            <Icon name={fs.status==='loading'?'RefreshCw':'Download'} size={14} className={fs.status==='loading'?'animate-spin':''}/>
           </button>
         </div>
       </div>
@@ -546,116 +668,151 @@ const RequestDetail = ({ requestId, onBack, preloadedData }) => {
   };
 
   return (
-    <div className="p-4 md:p-6 max-w-7xl mx-auto animate-fade-in">
-      <button onClick={onBack} className="mb-4 text-gray-500 hover:text-gray-800 flex items-center gap-1 text-sm btn-action">
-        <Icon name="ChevronRight" className="rotate-180" size={16}/> Volver
+    <div className="p-5 md:p-8 max-w-7xl mx-auto animate-fade-in">
+      <button onClick={onBack} className="mb-5 text-coolGrey hover:text-royalBlue flex items-center gap-1.5 text-xs uppercase tracking-widest font-semibold btn-action">
+        <Icon name="ChevronLeft" size={15}/> Volver al histórico
       </button>
+
       <div className="grid grid-cols-12 gap-6">
         <div className="col-span-12 md:col-span-8 space-y-4">
           <Card title="Información Detallada">
-            <div className="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
-              <DetailField label="Cliente"  value={header.Cliente || header.RazonSocial}/>
-              <DetailField label="NIT"      value={header.NIT}/>
-              <div className="col-span-2 mt-1 border-b border-gray-200 pb-1"><h4 className="text-xs font-bold text-blue-600 uppercase">Fechas Clave</h4></div>
+            <div className="p-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <DetailField label="Cliente" value={header.Cliente || header.RazonSocial}/>
+              <DetailField label="NIT"     value={header.NIT}/>
+
+              <div className="col-span-1 md:col-span-2 mt-2 border-b border-gray-100 pb-1.5">
+                <h4 className="text-[10px] font-semibold text-royalBlue uppercase tracking-[0.14em]">Fechas Clave</h4>
+              </div>
               <DetailField label="Programación Visita"     value={formatDateCO(header.ProgramacionVisita)}/>
               <DetailField label="Programación Poligrafía" value={formatDateCO(header.ProgramacionPoligrafia)}/>
               <DetailField label="Fecha Entrega ECP"       value={formatDateCO(header.FechaEntregaECP)}/>
               <DetailField label="Fecha Entrega EP"        value={formatDateCO(header.FechaEntregaEP)}/>
+
               {header.ArchivoInforme && header.ArchivoInforme !== 'None' && header.ArchivoInforme !== 'null' && (
                 <>
-                  <div className="col-span-2 mt-1 border-b border-gray-200 pb-1"><h4 className="text-xs font-bold text-green-600 uppercase">Informe Final</h4></div>
-                  <div className="col-span-2"><DownloadRow path={header.ArchivoInforme} label="Informe Final"/></div>
+                  <div className="col-span-1 md:col-span-2 mt-2 border-b border-gray-100 pb-1.5">
+                    <h4 className="text-[10px] font-semibold text-emerald-700 uppercase tracking-[0.14em]">Informe Final</h4>
+                  </div>
+                  <div className="col-span-1 md:col-span-2"><DownloadRow path={header.ArchivoInforme} label="Informe Final"/></div>
                 </>
               )}
-              <div className="col-span-2 mt-1 border-b border-gray-200 pb-1"><h4 className="text-xs font-bold text-appRed uppercase">Información Del Evaluado</h4></div>
-              <DetailField label="Nombre Completo"       value={header.NombreCompleto}/>
-              <DetailField label="Tipo Identificación"   value={header.TipoIdentificacion}/>
-              <DetailField label="Identificación"        value={header.Identificacion}/>
-              <DetailField label="Fecha Expedición"      value={formatDateCO(header.FechaExpedicion, false)}/>
-              <DetailField label="Cargo"                 value={header.Cargo}/>
-              <DetailField label="Ciudad"                value={header.Ciudad}/>
-              <DetailField label="Dirección"             value={header.Direccion}/>
-              <DetailField label="Barrio"                value={header.Barrio}/>
-              <div className="col-span-2"><DetailField label="Notas Adicionales" value={header.Notas}/></div>
+
+              <div className="col-span-1 md:col-span-2 mt-2 border-b border-gray-100 pb-1.5">
+                <h4 className="text-[10px] font-semibold text-g4sRed uppercase tracking-[0.14em]">Información del Evaluado</h4>
+              </div>
+              <DetailField label="Nombre Completo"     value={header.NombreCompleto}/>
+              <DetailField label="Tipo Identificación" value={header.TipoIdentificacion}/>
+              <DetailField label="Identificación"      value={header.Identificacion}/>
+              <DetailField label="Fecha Expedición"    value={formatDateCO(header.FechaExpedicion, false)}/>
+              <DetailField label="Cargo"               value={header.Cargo}/>
+              <DetailField label="Ciudad"              value={header.Ciudad}/>
+              <DetailField label="Dirección"           value={header.Direccion}/>
+              <DetailField label="Barrio"              value={header.Barrio}/>
+              <div className="col-span-1 md:col-span-2"><DetailField label="Notas Adicionales" value={header.Notas}/></div>
             </div>
           </Card>
+
           <Card title="Novedades" count={detailData?.notas?.length}>
             <GenericList items={detailData?.notas} labelKey="Nota" dateKey="FechaActualizacion"/>
           </Card>
+
           <Card title="Histórico de Estados" count={detailData?.historicoEstSolicitud?.length}>
             <GenericList items={detailData?.historicoEstSolicitud} labelKey="EstadoSol" dateKey="FechaActualziacion"/>
           </Card>
+
           {(detailData?.poligrafia?.length > 0) && (
             <Card title="Informe Poligrafía" count={detailData.poligrafia.length}>
               {detailData.poligrafia.map((item, i) => (
-                <div key={i} className="p-4 border-b hover:bg-gray-50">
+                <div key={i} className="p-5 border-b border-gray-100 last:border-0 hover:bg-gray-50/40">
                   <div className="flex justify-between mb-3">
-                    <div><div className="text-[10px] font-bold text-gray-400 uppercase">Analista</div><div className="font-bold text-gray-700">{item.AnalistaPoligrafo || 'N/A'}</div></div>
-                    <div className="text-right"><div className="text-[10px] text-gray-400 uppercase">Actualización</div><div className="text-xs text-gray-500">{item.FechaActualización || item.FechaActualizacion || ''}</div></div>
+                    <div>
+                      <div className="text-[10px] font-semibold text-coolGrey uppercase">Analista</div>
+                      <div className="font-semibold text-sm text-royalBlue">{item.AnalistaPoligrafo || 'N/A'}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-[10px] text-coolGrey uppercase">Actualización</div>
+                      <div className="text-xs text-coolGrey">{item.FechaActualización || item.FechaActualizacion || ''}</div>
+                    </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-3 text-xs mb-3 bg-white p-3 rounded border border-gray-100">
-                    <div><span className="font-bold text-gray-800">Concepto:</span> {item.ConceptoEP}</div>
-                    <div><span className="font-bold text-gray-800">Nivel Riesgo:</span> <span className="bg-gray-100 px-1.5 rounded">{item.NivelRiesgo}</span></div>
-                    <div><span className="font-bold text-gray-800">Admisiones:</span> {item.Admisiones}</div>
-                    <div><span className="font-bold text-gray-800">Elaborado Por:</span> {item.ElaboradoPor}</div>
+                  <div className="grid grid-cols-2 gap-3 text-xs mb-3 bg-[#F6F7F9] p-3 rounded-md border border-gray-200/70">
+                    <div><span className="font-semibold text-royalBlue">Concepto:</span> {item.ConceptoEP}</div>
+                    <div><span className="font-semibold text-royalBlue">Nivel Riesgo:</span> <span className="bg-white border border-gray-200 px-1.5 py-0.5 rounded">{item.NivelRiesgo}</span></div>
+                    <div><span className="font-semibold text-royalBlue">Admisiones:</span> {item.Admisiones}</div>
+                    <div><span className="font-semibold text-royalBlue">Elaborado Por:</span> {item.ElaboradoPor}</div>
                   </div>
                   {item.InformeEstudioPoligrafia && <DownloadRow path={item.InformeEstudioPoligrafia} label="Informe Estudio Poligrafía"/>}
                 </div>
               ))}
             </Card>
           )}
+
           {(detailData?.datacredito?.length > 0) && (
             <Card title="Consulta Datacrédito" count={detailData.datacredito.length}>
-              {detailData.datacredito.map((item, i) => (
-                <div key={i} className="px-4 py-2">
-                  <DownloadRow path={item.Archivo} label={`Consulta - ${item.FechaActualizacion || item.FechaConsulta || ''}`}/>
-                </div>
-              ))}
+              <div className="p-4">
+                {detailData.datacredito.map((item, i) => (
+                  <DownloadRow key={i} path={item.Archivo} label={`Consulta - ${item.FechaActualizacion || item.FechaConsulta || ''}`}/>
+                ))}
+              </div>
             </Card>
           )}
         </div>
+
         <div className="col-span-12 md:col-span-4 space-y-4">
-          <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 text-center">
-            <div className="text-gray-400 text-xs font-bold mb-1">ESTADO ACTUAL</div>
-            <div className={`text-2xl font-black mb-2 uppercase ${getStatusBadgeColor(header.EstadoActual).split(' ')[1]}`}>{header.EstadoActual}</div>
-            <div className="text-gray-500 text-xs bg-gray-100 inline-block px-2 py-1 rounded">ID: {header.NSolicitud || header.ID_SolicitudesConfiabilidad}</div>
+          <div className="bg-white p-6 rounded-lg border border-gray-200/90 text-center relative overflow-hidden">
+            <div className="absolute top-0 inset-x-0 h-0.5 bg-royalBlue"></div>
+            <div className="text-coolGrey text-[10px] font-semibold tracking-[0.16em] uppercase mb-2">Estado Actual</div>
+            <div className="mb-3">
+              <span className={`inline-block px-3 py-1 rounded text-xs font-semibold uppercase tracking-wider ${getStatusBadgeColor(header.EstadoActual)}`}>
+                {header.EstadoActual || 'Sin estado'}
+              </span>
+            </div>
+            <div className="text-coolGrey text-xs bg-gray-50 border border-gray-200/80 inline-block px-3 py-1 rounded font-mono">
+              ID: {header.NSolicitud || header.ID_SolicitudesConfiabilidad}
+            </div>
             {header.EstadoActualEP && (
-              <div className="mt-2 pt-2 border-t border-gray-100">
-                <div className="text-xs text-gray-400 font-bold mb-1">ESTADO EP</div>
-                <span className="inline-flex items-center justify-center px-2 h-[22px] rounded text-[9px] font-bold uppercase bg-purple-100 text-purple-700 border border-purple-200">{header.EstadoActualEP}</span>
+              <div className="mt-4 pt-4 border-t border-gray-100">
+                <div className="text-[10px] text-coolGrey font-semibold tracking-[0.14em] uppercase mb-1.5">Estado EP</div>
+                <span className="inline-flex items-center justify-center px-2.5 py-0.5 rounded text-[10px] font-semibold uppercase bg-[#CCB9AB]/25 text-royalBlue border border-[#CCB9AB]/60">
+                  {header.EstadoActualEP}
+                </span>
               </div>
             )}
           </div>
+
           <Card title="Servicios Aplicados" count={detailData?.services?.length}>
             {detailData?.services?.length > 0
-              ? <ul className="divide-y">{detailData.services.map((s,i) => (
-                  <li key={i} className="px-4 py-3 hover:bg-gray-50">
+              ? <ul className="divide-y divide-gray-100">{detailData.services.map((s,i) => (
+                  <li key={i} className="px-5 py-3 hover:bg-gray-50/50">
                     <div className="flex justify-between items-center mb-1">
-                      <span className="font-bold text-sm text-gray-700">{s.TipoServicio || s.Servicio || s.ServicioAplicar}</span>
-                      <span className={`text-[10px] px-2 py-0.5 rounded font-bold ${s.EstadoActual === 'Finalizado' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>{s.EstadoActual || s.Estado}</span>
+                      <span className="font-semibold text-xs text-royalBlue">{s.TipoServicio || s.Servicio || s.ServicioAplicar}</span>
+                      <span className={`text-[9.5px] px-2 py-0.5 rounded font-semibold uppercase ${s.EstadoActual === 'Finalizado' ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`}>
+                        {s.EstadoActual || s.Estado}
+                      </span>
                     </div>
-                    <div className="text-[10px] text-gray-400 flex items-center gap-1"><Icon name="Clock" size={10}/> {s.FechaActualizacion || s.Fecha || 'Pendiente'}</div>
+                    <div className="text-[10px] text-coolGrey flex items-center gap-1"><Icon name="Clock" size={11}/> {s.FechaActualizacion || s.Fecha || 'Pendiente'}</div>
                   </li>
                 ))}</ul>
-              : <div className="p-4 text-center text-xs text-gray-400 italic">No hay servicios registrados.</div>
+              : <div className="p-5 text-center text-xs text-coolGrey">No hay servicios registrados.</div>
             }
           </Card>
+
           {detailData?.autFirmada?.length > 0 && (
             <Card title="Autorizaciones Firmadas" count={detailData.autFirmada.length}>
-              {detailData.autFirmada.map((doc, i) => (
-                <div key={i} className="px-4 py-2">
-                  <DownloadRow path={doc.Archivo || doc.NombreArchivo} label={doc.NombreArchivo || 'Autorización Firmada'} date={doc.FechaActualizacion}/>
-                </div>
-              ))}
+              <div className="p-4">
+                {detailData.autFirmada.map((doc, i) => (
+                  <DownloadRow key={i} path={doc.Archivo || doc.NombreArchivo} label={doc.NombreArchivo || 'Autorización Firmada'} date={doc.FechaActualizacion}/>
+                ))}
+              </div>
             </Card>
           )}
+
           {detailData?.documents?.length > 0 && (
             <Card title="Documentos" count={detailData.documents.length}>
-              {detailData.documents.map((doc, i) => (
-                <div key={i} className="px-4 py-2">
-                  <DownloadRow path={doc.Documento || doc.URL || doc.Archivo} label={doc.NombreDocumento || doc.Nombre || 'Documento'} date={doc.FechaActualizacion}/>
-                </div>
-              ))}
+              <div className="p-4">
+                {detailData.documents.map((doc, i) => (
+                  <DownloadRow key={i} path={doc.Documento || doc.URL || doc.Archivo} label={doc.NombreDocumento || doc.Nombre || 'Documento'} date={doc.FechaActualizacion}/>
+                ))}
+              </div>
             </Card>
           )}
         </div>
@@ -668,17 +825,17 @@ const RequestDetail = ({ requestId, onBack, preloadedData }) => {
 
 // ─── CREAR SOLICITUD ──────────────────────────────────────────────────────
 const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
-  const [step, setStep]                         = useState(1);
-  const [uploading, setUploading]               = useState(false);
-  const [uploadProgress, setUploadProgress]     = useState({ current: 0, total: 0 });
-  const [showSuccess, setShowSuccess]           = useState(false);
+  const [step, setStep]                               = useState(1);
+  const [uploading, setUploading]                     = useState(false);
+  const [uploadProgress, setUploadProgress]           = useState({ current: 0, total: 0 });
+  const [showSuccess, setShowSuccess]                 = useState(false);
   const [showValidationAlert, setShowValidationAlert] = useState(false);
-  const [missingFields, setMissingFields]       = useState([]);
-  const [createdId, setCreatedId]               = useState('');
+  const [missingFields, setMissingFields]             = useState([]);
+  const [createdId, setCreatedId]                     = useState('');
   const [showPersonalRefWarning, setShowPersonalRefWarning] = useState(false);
-  const [attachments, setAttachments]           = useState([]);
-  const [currentFile, setCurrentFile]           = useState(null);
-  const [currentDocName, setCurrentDocName]     = useState('');
+  const [attachments, setAttachments]                 = useState([]);
+  const [currentFile, setCurrentFile]                 = useState(null);
+  const [currentDocName, setCurrentDocName]           = useState('');
 
   useEffect(() => {
     if (showPersonalRefWarning) { const t = setTimeout(() => setShowPersonalRefWarning(false), 3000); return () => clearTimeout(t); }
@@ -696,7 +853,7 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
     tipoCostoClienteSecundario: '', centroCostosExterno: ''
   });
 
-  const ciudadesList           = useMemo(() => masterData?.conCiudades || [], [masterData]);
+  const ciudadesList = useMemo(() => masterData?.conCiudades || [], [masterData]);
   const searchableCiudadesList = useMemo(() => {
     return ciudadesList.length > 0
       ? ciudadesList.map(c => ({ value: c.Ciudades, label: c.Ciudades }))
@@ -858,15 +1015,15 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
 
     const payload = {
       ...formData,
-      visitaDomiciliaria:  formData.visitaDomiciliaria  ? 'SI' : 'NO',
-      consultaAntecedentes:formData.consultaAntecedentes? 'SI' : 'NO',
-      referenciacion:      formData.referenciacion      ? 'SI' : 'NO',
-      referenciaAcademica: formData.referenciaAcademica === true ? 'SI' : 'NO',
-      referenciaLaboral:   formData.referenciaLaboral   === true ? 'SI' : 'NO',
-      referenciaPersonal:  formData.referenciaPersonal  === true ? 'SI' : 'NO',
-      estudiosPoligrafia:  formData.estudiosPoligrafia  ? 'SI' : 'NO',
-      consultaDatacredito: formData.consultaDatacredito ? 'SI' : 'NO',
-      comparativoOEA:      formData.comparativoOEA      ? 'SI' : 'NO',
+      visitaDomiciliaria:   formData.visitaDomiciliaria   ? 'SI' : 'NO',
+      consultaAntecedentes: formData.consultaAntecedentes ? 'SI' : 'NO',
+      referenciacion:       formData.referenciacion       ? 'SI' : 'NO',
+      referenciaAcademica:  formData.referenciaAcademica === true ? 'SI' : 'NO',
+      referenciaLaboral:    formData.referenciaLaboral   === true ? 'SI' : 'NO',
+      referenciaPersonal:   formData.referenciaPersonal  === true ? 'SI' : 'NO',
+      estudiosPoligrafia:   formData.estudiosPoligrafia   ? 'SI' : 'NO',
+      consultaDatacredito:  formData.consultaDatacredito  ? 'SI' : 'NO',
+      comparativoOEA:       formData.comparativoOEA       ? 'SI' : 'NO',
     };
 
     try {
@@ -912,58 +1069,61 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
     }
   };
 
-  if (showSuccess) return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-black/30 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white p-10 rounded-3xl shadow-2xl text-center max-w-md w-full border border-gray-100 animate-scale-in">
-        <div className="w-24 h-24 bg-vividGreen/10 rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-inner transform rotate-12">
-          <Icon name="CheckCircle" size={48} className="text-vividGreen -rotate-12"/>
+  if (showSuccess) return ReactDOM.createPortal(
+    <div className="fixed inset-0 w-screen h-screen z-[9995] flex items-center justify-center p-6 glass-fullscreen-overlay animate-fade-in">
+      <div className="glass-modal-card p-9 rounded-2xl text-center max-w-md w-full animate-scale-in relative overflow-hidden">
+        <div className="absolute top-0 inset-x-0 h-[2.5px] bg-emerald-600"></div>
+        <div className="w-14 h-14 bg-emerald-50/90 border border-emerald-200/70 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-5">
+          <Icon name="CheckCircle" size={28}/>
         </div>
-        <h2 className="text-3xl font-black text-gray-800 mb-2 tracking-tight">¡Éxito Total!</h2>
-        <p className="text-gray-400 text-xs font-bold uppercase tracking-widest mb-8 text-center">La solicitud ha sido procesada</p>
-        <div className="bg-gray-50/50 p-6 rounded-3xl border border-gray-100 text-left mb-8 space-y-4">
+        <h2 className="text-2xl font-light text-royalBlue mb-1 tracking-wide">Solicitud Registrada</h2>
+        <p className="text-coolGrey text-[11px] uppercase tracking-[0.16em] mb-7">Procesamiento completado exitosamente</p>
+        <div className="bg-white/65 p-5 rounded-xl border border-white/85 text-left mb-7 space-y-3">
           <div className="flex justify-between items-center">
-            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">ID Solicitud</span>
-            <span className="font-mono font-black text-vividBlue bg-white px-3 py-1 rounded-xl shadow-sm border border-gray-100">{createdId}</span>
+            <span className="text-[10px] font-semibold text-coolGrey uppercase tracking-widest">ID Solicitud</span>
+            <span className="font-mono font-semibold text-xs text-royalBlue bg-white px-2.5 py-1 rounded border border-gray-200">{createdId}</span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Evaluado</span>
-            <span className="font-black text-gray-700 truncate ml-4 uppercase text-[11px]">{formData.nombre}</span>
+            <span className="text-[10px] font-semibold text-coolGrey uppercase tracking-widest">Evaluado</span>
+            <span className="font-semibold text-royalBlue truncate ml-4 uppercase text-xs">{formData.nombre}</span>
           </div>
         </div>
-        <div className="grid grid-cols-1 gap-4">
-          <button onClick={resetForm} className="btn-3d-blue py-4 rounded-2xl flex items-center justify-center gap-3">
-            <Icon name="ClipboardList" size={18}/> <span className="text-xs font-black uppercase tracking-widest">Crear Nueva</span>
+        <div className="grid grid-cols-1 gap-2.5">
+          <button onClick={resetForm} className="btn-corp-primary py-3 rounded-lg flex items-center justify-center gap-2 text-xs shadow-sm">
+            <Icon name="ClipboardList" size={16}/> <span>Crear Nueva Solicitud</span>
           </button>
-          <button onClick={() => setView('history')} className="btn-3d-gray py-4 rounded-2xl flex items-center justify-center gap-3">
-            <Icon name="History" size={18}/> <span className="text-xs font-black uppercase tracking-widest text-gray-600">Ver Historial</span>
+          <button onClick={() => setView('history')} className="bg-white/80 hover:bg-white text-royalBlue border border-white/90 py-3 rounded-lg flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-wider transition-all">
+            <Icon name="History" size={16}/> <span>{userContext?.role === 'Cliente Creación' ? 'Volver al Inicio' : 'Ir al Histórico'}</span>
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 
-  const inputClass = "w-full border border-gray-200 rounded-xl p-2.5 text-xs focus:ring-2 focus:ring-vividBlue/20 focus:border-vividBlue outline-none transition-all bg-white hover:border-gray-300";
-  const labelClass = "text-[10px] font-black text-gray-500 uppercase tracking-wider mb-1.5 block";
+  const inputClass = "w-full border border-gray-200 rounded-md px-3 py-2 text-xs text-royalBlue focus:border-royalBlue outline-none transition-colors bg-white hover:border-gray-300";
+  const labelClass = "text-[10px] font-semibold text-coolGrey uppercase tracking-[0.12em] mb-1.5 block";
   const fieldClass = "flex flex-col";
 
   return (
-    <div className="p-4 md:p-8 max-w-5xl mx-auto animate-fade-in pb-24">
-      <div className="flex items-center justify-center mb-10">
-        <div className="flex items-center group cursor-pointer" onClick={() => setStep(1)}>
-          <div className={`w-10 h-10 rounded-2xl flex items-center justify-center font-black text-sm transition-all shadow-lg ${step===1?'bg-vividRed text-white shadow-red-500/40 scale-110':'bg-white text-gray-400 border border-gray-100'}`}>1</div>
-          <div className="ml-4">
-            <span className={`block text-[10px] font-black uppercase tracking-widest ${step===1?'text-vividRed':'text-gray-400'}`}>Paso 1</span>
-            <span className={`text-xs font-bold ${step===1?'text-gray-800':'text-gray-400'}`}>Información Evaluado</span>
+    <div className="p-5 md:p-8 max-w-5xl mx-auto animate-fade-in pb-24">
+      {/* Stepper Minimalista */}
+      <div className="flex items-center justify-center mb-9">
+        <div className="flex items-center cursor-pointer" onClick={() => setStep(1)}>
+          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold text-xs transition-all ${step===1 ? 'bg-g4sRed text-white' : 'bg-royalBlue text-white'}`}>1</div>
+          <div className="ml-3">
+            <span className={`block text-[9.5px] font-semibold uppercase tracking-[0.16em] ${step===1 ? 'text-g4sRed' : 'text-coolGrey'}`}>Paso 01</span>
+            <span className={`text-xs ${step===1 ? 'font-semibold text-royalBlue' : 'text-coolGrey'}`}>Información Evaluado</span>
           </div>
         </div>
-        <div className="w-16 h-1 bg-gray-100 mx-6 rounded-full overflow-hidden">
-          <div className={`h-full bg-vividRed transition-all duration-500 ${step===2?'w-full':'w-0'}`}></div>
+        <div className="w-20 h-px bg-gray-200 mx-6 relative overflow-hidden">
+          <div className={`h-full bg-g4sRed transition-all duration-300 ${step===2 ? 'w-full' : 'w-0'}`}></div>
         </div>
-        <div className="flex items-center group cursor-pointer" onClick={() => step === 2 && setStep(2)}>
-          <div className={`w-10 h-10 rounded-2xl flex items-center justify-center font-black text-sm transition-all shadow-lg ${step===2?'bg-vividRed text-white shadow-red-500/40 scale-110':'bg-white text-gray-400 border border-gray-100'}`}>2</div>
-          <div className="ml-4">
-            <span className={`block text-[10px] font-black uppercase tracking-widest ${step===2?'text-vividRed':'text-gray-400'}`}>Paso 2</span>
-            <span className={`text-xs font-bold ${step===2?'text-gray-800':'text-gray-400'}`}>Servicios A Aplicar</span>
+        <div className="flex items-center cursor-pointer" onClick={() => step === 2 && setStep(2)}>
+          <div className={`w-8 h-8 rounded-full flex items-center justify-center font-semibold text-xs transition-all ${step===2 ? 'bg-g4sRed text-white' : 'bg-white text-coolGrey border border-gray-200'}`}>2</div>
+          <div className="ml-3">
+            <span className={`block text-[9.5px] font-semibold uppercase tracking-[0.16em] ${step===2 ? 'text-g4sRed' : 'text-coolGrey'}`}>Paso 02</span>
+            <span className={`text-xs ${step===2 ? 'font-semibold text-royalBlue' : 'text-coolGrey'}`}>Servicios a Aplicar</span>
           </div>
         </div>
       </div>
@@ -971,13 +1131,16 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
       {step === 1 && (
         <div className="animate-fade-in">
           <div className="flex items-center justify-between mb-5">
-            <h3 className="text-2xl font-black text-gray-800 tracking-tight">Datos del Candidato</h3>
-            <div className="px-4 py-1.5 bg-vividBlue/10 text-vividBlue rounded-full text-[10px] font-black uppercase tracking-tighter shadow-inner">
-              Fecha: {formData.fechaSolicitud.split(',')[0]}
+            <div>
+              <h3 className="text-2xl font-light text-royalBlue tracking-wide">Datos del Candidato</h3>
+              <p className="text-xs text-coolGrey">Complete la información básica para el estudio de confiabilidad.</p>
+            </div>
+            <div className="px-3 py-1 bg-white border border-gray-200 text-coolGrey rounded text-[10px] font-semibold uppercase tracking-widest">
+              {formData.fechaSolicitud.split(',')[0]}
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm divide-y divide-gray-100">
+          <div className="bg-white rounded-lg border border-gray-200/90 divide-y divide-gray-100">
             <div className="p-6">
               <FormSection icon="Building" title="1. Información del Cliente">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -990,34 +1153,34 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
                   />
                   <div className={fieldClass}>
                     <label className={labelClass}>NIT</label>
-                    <input type="text" readOnly value={formData.nit} className={`${inputClass} bg-gray-50 font-mono font-bold cursor-not-allowed`}/>
+                    <input type="text" readOnly value={formData.nit} className={`${inputClass} bg-gray-50 font-mono text-coolGrey cursor-not-allowed`}/>
                   </div>
                   <div className={fieldClass}>
                     <label className={labelClass}>Razón Social</label>
-                    <input type="text" readOnly value={formData.razonSocial} className={`${inputClass} bg-gray-50 font-bold cursor-not-allowed`}/>
+                    <input type="text" readOnly value={formData.razonSocial} className={`${inputClass} bg-gray-50 text-coolGrey cursor-not-allowed`}/>
                   </div>
                 </div>
 
                 {isInternal && (
-                  <div className="mt-5 pt-5 border-t-2 border-dashed border-blue-100">
+                  <div className="mt-5 pt-5 border-t border-dashed border-gray-200">
                     <div className="flex items-center gap-2 mb-4">
-                      <div className="w-1 h-4 bg-vividBlue rounded-full"></div>
-                      <span className="text-[10px] font-black text-vividBlue uppercase tracking-widest">Configuración Proyecto Interno</span>
+                      <div className="w-1 h-3.5 bg-royalBlue"></div>
+                      <span className="text-[10px] font-semibold text-royalBlue uppercase tracking-[0.14em]">Configuración Proyecto Interno</span>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                       <div className={fieldClass}><label className={labelClass}>Proyecto</label>
                         <select name="clienteProyectoInterno" value={formData.clienteProyectoInterno} onChange={handleChange} className={inputClass}>
                           <option value="">Seleccione...</option>{clienteProyectoList.map((cp,i) => <option key={i} value={cp.Descripcion}>{cp.Descripcion}</option>)}
                         </select></div>
-                      <div className={fieldClass}><label className={labelClass}>Línea <span className="text-vividRed">*</span></label>
+                      <div className={fieldClass}><label className={labelClass}>Línea <span className="text-g4sRed">*</span></label>
                         <select name="linea" value={formData.linea} onChange={handleChange} className={inputClass}>
                           <option value="">Seleccione...</option>{uniqueLineas.map((l,i) => <option key={i} value={l}>{l}</option>)}
                         </select></div>
-                      <div className={fieldClass}><label className={labelClass}>Línea Negocio <span className="text-vividRed">*</span></label>
+                      <div className={fieldClass}><label className={labelClass}>Línea Negocio <span className="text-g4sRed">*</span></label>
                         <select name="lineaNegocio" value={formData.lineaNegocio} onChange={handleChange} disabled={!formData.linea} className={`${inputClass} disabled:opacity-50 disabled:cursor-not-allowed`}>
                           <option value="">Seleccione...</option>{availableLNs.map((l,i) => <option key={i} value={l}>{l}</option>)}
                         </select></div>
-                      <div className={fieldClass}><label className={labelClass}>Centro de Costos <span className="text-vividRed">*</span></label>
+                      <div className={fieldClass}><label className={labelClass}>Centro de Costos <span className="text-g4sRed">*</span></label>
                         <select name="centroCostos" value={formData.centroCostos} onChange={handleChange} disabled={!formData.lineaNegocio} className={`${inputClass} disabled:opacity-50 disabled:cursor-not-allowed`}>
                           <option value="">Seleccione...</option>{availableCCs.map((c,i) => <option key={i} value={c}>{c}</option>)}
                         </select></div>
@@ -1026,10 +1189,10 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
                 )}
 
                 {(!isInternal && formData.clientId) && (
-                  <div className="mt-5 pt-5 border-t-2 border-dashed border-blue-100">
+                  <div className="mt-5 pt-5 border-t border-dashed border-gray-200">
                     <div className="flex items-center gap-2 mb-4">
-                      <div className="w-1 h-4 bg-vividBlue rounded-full"></div>
-                      <span className="text-[10px] font-black text-vividBlue uppercase tracking-widest">Configuración Cliente Externo</span>
+                      <div className="w-1 h-3.5 bg-royalBlue"></div>
+                      <span className="text-[10px] font-semibold text-royalBlue uppercase tracking-[0.14em]">Configuración Cliente Externo</span>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                       {availableSecondaryClients.length > 0 && (<>
@@ -1052,11 +1215,11 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
               <FormSection icon="IdCard" title="2. Identificación del Evaluado">
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-5">
                   <div className="md:col-span-2 flex flex-col">
-                    <label className={labelClass}>Nombre Completo <span className="text-vividRed">*</span></label>
+                    <label className={labelClass}>Nombre Completo <span className="text-g4sRed">*</span></label>
                     <input type="text" name="nombre" value={formData.nombre} onChange={handleChange} className={inputClass} placeholder="Nombre completo del evaluado"/>
                   </div>
                   <div className={fieldClass}>
-                    <label className={labelClass}>Tipo ID <span className="text-vividRed">*</span></label>
+                    <label className={labelClass}>Tipo ID <span className="text-g4sRed">*</span></label>
                     <select name="tipoIdentificacion" value={formData.tipoIdentificacion} onChange={handleChange} className={inputClass}>
                       <option value="">Seleccione...</option>
                       <option value="Cédula de Ciudadanía">Cédula de Ciudadanía</option>
@@ -1070,7 +1233,7 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
                     </select>
                   </div>
                   <div className={fieldClass}>
-                    <label className={labelClass}>N° Identificación <span className="text-vividRed">*</span></label>
+                    <label className={labelClass}>N° Identificación <span className="text-g4sRed">*</span></label>
                     <input type="text" name="identificacion" value={formData.identificacion} onChange={handleIdentificacionChange} className={inputClass} placeholder="Número"/>
                   </div>
                   <div className={fieldClass}>
@@ -1078,7 +1241,7 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
                     <input type="date" name="fechaExpedicion" value={formData.fechaExpedicion} onChange={handleChange} className={inputClass}/>
                   </div>
                   <div className={fieldClass}>
-                    <label className={labelClass}>Cargo <span className="text-vividRed">*</span></label>
+                    <label className={labelClass}>Cargo <span className="text-g4sRed">*</span></label>
                     <input type="text" name="cargo" value={formData.cargo} onChange={handleChange} className={inputClass} placeholder="Puesto"/>
                   </div>
                   <div className={fieldClass}>
@@ -1086,7 +1249,7 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
                     <input type="email" name="correo" value={formData.correo} onChange={handleChange} className={inputClass} placeholder="email@ejemplo.com"/>
                   </div>
                   <div className={fieldClass}>
-                    <label className={labelClass}>Celular <span className="text-vividRed">*</span></label>
+                    <label className={labelClass}>Celular <span className="text-g4sRed">*</span></label>
                     <input type="tel" name="celular" value={formData.celular} onChange={handleCelularChange} inputMode="numeric" pattern="[0-9]*" maxLength={13} className={inputClass} placeholder="3001234567"/>
                   </div>
                 </div>
@@ -1108,7 +1271,7 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
                     <input type="text" name="barrio" value={formData.barrio} onChange={handleChange} className={inputClass}/>
                   </div>
                   <div className="md:col-span-2 flex flex-col">
-                    <label className={labelClass}>Dirección <span className="text-vividRed">*</span></label>
+                    <label className={labelClass}>Dirección <span className="text-g4sRed">*</span></label>
                     <input type="text" name="direccion" value={formData.direccion} onChange={handleChange} className={inputClass}/>
                   </div>
                 </div>
@@ -1117,10 +1280,10 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
 
             <div className="p-6">
               <FormSection icon="Briefcase" title="4. Tipo de Trabajador">
-                <div className="flex rounded-2xl bg-gray-100 p-1 overflow-hidden h-11 max-w-sm">
+                <div className="flex rounded-md bg-gray-100 p-1 overflow-hidden h-9 max-w-sm border border-gray-200/80">
                   {['Nuevo','Actual','Reinversión'].map(t => (
                     <button key={t} type="button" onClick={() => setFormData(p => ({...p, tipoTrabajador: t}))}
-                      className={`flex-1 text-[11px] font-black uppercase tracking-tighter rounded-xl transition-all ${formData.tipoTrabajador===t?'bg-white text-gray-800 shadow-sm scale-[1.02]':'text-gray-400 hover:text-gray-600'}`}>
+                      className={`flex-1 text-[11px] font-semibold uppercase tracking-wider rounded-[4px] transition-all ${formData.tipoTrabajador===t ? 'bg-white text-royalBlue shadow-sm' : 'text-coolGrey hover:text-royalBlue'}`}>
                       {t}
                     </button>
                   ))}
@@ -1129,9 +1292,9 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
             </div>
           </div>
 
-          <div className="flex flex-col md:flex-row items-center justify-end gap-4 pt-4">
-            <button type="button" onClick={() => setView('history')} className="w-full md:w-auto px-8 py-3 rounded-2xl text-xs font-black uppercase tracking-widest text-gray-400 hover:bg-gray-100 transition-all">Cancelar</button>
-            <button type="button" onClick={() => setStep(2)} className="w-full md:w-auto px-12 py-3 rounded-2xl text-xs font-black uppercase tracking-widest bg-vividBlue text-white shadow-lg shadow-blue-500/30 hover:scale-105 active:scale-95 transition-all btn-3d">Siguiente →</button>
+          <div className="flex flex-col md:flex-row items-center justify-end gap-3 pt-6">
+            <button type="button" onClick={() => setView('history')} className="w-full md:w-auto px-6 py-2.5 rounded-md text-xs font-semibold uppercase tracking-widest text-coolGrey hover:text-royalBlue transition-colors">Cancelar</button>
+            <button type="button" onClick={() => setStep(2)} className="w-full md:w-auto px-9 py-2.5 rounded-md text-xs btn-corp-navy">Siguiente →</button>
           </div>
         </div>
       )}
@@ -1139,23 +1302,26 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
       {step === 2 && (
         <div className="animate-fade-in">
           <div className="flex items-center justify-between mb-5">
-            <h3 className="text-2xl font-black text-gray-800 tracking-tight">Servicios a Aplicar</h3>
-            <div className="flex items-center gap-2 text-vividOrange bg-vividOrange/10 px-3 py-1 rounded-full text-[10px] font-black uppercase shadow-inner">
+            <div>
+              <h3 className="text-2xl font-light text-royalBlue tracking-wide">Servicios a Aplicar</h3>
+              <p className="text-xs text-coolGrey">Active los estudios requeridos y adjunte los soportes en PDF.</p>
+            </div>
+            <div className="flex items-center gap-1.5 text-royalBlue bg-[#CCB9AB]/25 border border-[#CCB9AB]/60 px-3 py-1 rounded text-[10px] font-semibold uppercase tracking-wider">
               <Icon name="Info" size={12}/> Seleccione al menos uno
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm divide-y divide-gray-100">
+          <div className="bg-white rounded-lg border border-gray-200/90 divide-y divide-gray-100">
             <div className="p-6">
               <FormSection icon="Home" title="Visita Domiciliaria">
                 <ToggleSwitch label="¿Aplicar Visita Domiciliaria?" value={formData.visitaDomiciliaria} onChange={v => handleToggle('visitaDomiciliaria', v)}/>
                 {formData.visitaDomiciliaria && (
-                  <div className="mt-4 pt-4 border-t-2 border-dashed border-blue-100 animate-scale-in">
-                    <label className={`${labelClass} mb-3`}>Modalidad de Visita <span className="text-vividRed">*</span></label>
+                  <div className="mt-4 pt-4 border-t border-dashed border-gray-200 animate-scale-in">
+                    <label className={`${labelClass} mb-2.5`}>Modalidad de Visita <span className="text-g4sRed">*</span></label>
                     <div className="flex flex-wrap gap-2">
                       {['Presencial','Virtual','Autogestionada'].map(m => (
                         <button key={m} type="button" onClick={() => setFormData(p => ({...p, modalidadVisita: m}))}
-                          className={`px-5 py-2 text-[11px] font-black uppercase tracking-tight rounded-xl transition-all border-2 ${formData.modalidadVisita===m?'bg-blue-700 text-white border-blue-700 shadow-md':'bg-white text-gray-500 border-gray-200 hover:border-blue-300 hover:text-blue-600'}`}>{m}</button>
+                          className={`px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wider rounded-md transition-all border ${formData.modalidadVisita===m ? 'bg-royalBlue text-white border-royalBlue' : 'bg-white text-coolGrey border-gray-200 hover:border-royalBlue/40 hover:text-royalBlue'}`}>{m}</button>
                       ))}
                     </div>
                   </div>
@@ -1173,18 +1339,18 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
               <FormSection icon="Phone" title="Referenciación">
                 <ToggleSwitch label="¿Aplicar Referenciación?" value={formData.referenciacion} onChange={v => handleToggle('referenciacion', v)}/>
                 {formData.referenciacion && (
-                  <div className="mt-4 pt-4 border-t-2 border-dashed border-purple-100 animate-scale-in space-y-3">
-                    <p className="text-[10px] font-black text-purple-600 uppercase tracking-widest mb-3">Tipos de referencia a aplicar:</p>
-                    <div className="bg-gray-50 rounded-xl px-4 py-3 border border-gray-200">
+                  <div className="mt-4 pt-4 border-t border-dashed border-gray-200 animate-scale-in space-y-2.5">
+                    <p className="text-[10px] font-semibold text-royalBlue uppercase tracking-[0.14em] mb-2">Tipos de referencia a aplicar:</p>
+                    <div className="bg-[#F6F7F9] rounded-md px-4 py-2.5 border border-gray-200/80">
                       <ToggleSwitch label="Referencia Académica" value={formData.referenciaAcademica} onChange={v => handleToggle('referenciaAcademica', v)}/>
                     </div>
-                    <div className="bg-gray-50 rounded-xl px-4 py-3 border border-gray-200">
+                    <div className="bg-[#F6F7F9] rounded-md px-4 py-2.5 border border-gray-200/80">
                       <ToggleSwitch label="Referencia Laboral" value={formData.referenciaLaboral} onChange={v => handleToggle('referenciaLaboral', v)}/>
                     </div>
-                    <div className="bg-gray-50 rounded-xl px-4 py-3 border border-gray-200 relative">
+                    <div className="bg-[#F6F7F9] rounded-md px-4 py-2.5 border border-gray-200/80 relative">
                       <ToggleSwitch label="Referencia Personal" value={formData.referenciaPersonal} onChange={v => handleToggle('referenciaPersonal', v)}/>
                       {showPersonalRefWarning && (
-                        <div className="absolute -top-10 left-0 bg-vividOrange text-white text-[9px] font-black uppercase px-3 py-1.5 rounded-xl shadow-xl shadow-vividOrange/30 animate-fade-in z-10">
+                        <div className="absolute -top-9 left-0 bg-royalBlue text-white text-[10px] font-semibold uppercase tracking-wider px-3 py-1 rounded shadow-md animate-fade-in z-10">
                           Incompatible con Visita Domiciliaria
                         </div>
                       )}
@@ -1198,16 +1364,16 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
               <FormSection icon="Wrench" title="Estudios de Poligrafía">
                 <ToggleSwitch label="¿Aplicar Estudios de Poligrafía?" value={formData.estudiosPoligrafia} onChange={v => handleToggle('estudiosPoligrafia', v)}/>
                 {formData.estudiosPoligrafia && (
-                  <div className="mt-4 pt-4 border-t-2 border-dashed border-amber-100 animate-scale-in grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="mt-4 pt-4 border-t border-dashed border-gray-200 animate-scale-in grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div className={fieldClass}>
-                      <label className={labelClass}>Tipo de Poligrafía <span className="text-vividRed">*</span></label>
+                      <label className={labelClass}>Tipo de Poligrafía <span className="text-g4sRed">*</span></label>
                       <select name="tipoPoligrafia" value={formData.tipoPoligrafia} onChange={handleChange} className={inputClass}>
                         <option value="">Seleccione...</option>
                         {['Preempleo','Rutina','Especifica','Verifeye Preempleo','Verifeye Rutina','Verifeye Especifica','VSA Preempleo','VSA Rutina','VSA Especifica'].map(t => <option key={t} value={t}>{t}</option>)}
                       </select>
                     </div>
                     <div className={fieldClass}>
-                      <label className={labelClass}>Ciudad de Poligrafía <span className="text-vividRed">*</span></label>
+                      <label className={labelClass}>Ciudad de Poligrafía <span className="text-g4sRed">*</span></label>
                       <select name="ciudadPoligrafia" value={formData.ciudadPoligrafia} onChange={handleChange} className={inputClass}>
                         <option value="">Seleccione...</option>
                         {ciudadesPoligrafiaList.length > 0
@@ -1223,10 +1389,10 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
             <div className="p-6">
               <FormSection icon="FileText" title="Datacrédito y Comparativo OEA">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                  <div className="bg-[#F6F7F9] rounded-md px-4 py-3 border border-gray-200/80">
                     <ToggleSwitch label="Consulta Datacrédito" value={formData.consultaDatacredito} onChange={v => handleToggle('consultaDatacredito', v)}/>
                   </div>
-                  <div className="bg-gray-50 rounded-xl p-4 border border-gray-100">
+                  <div className="bg-[#F6F7F9] rounded-md px-4 py-3 border border-gray-200/80">
                     <ToggleSwitch label="Comparativo OEA" value={formData.comparativoOEA} onChange={v => handleToggle('comparativoOEA', v)}/>
                   </div>
                 </div>
@@ -1241,34 +1407,34 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
                     <input type="text" value={currentDocName} onChange={e => setCurrentDocName(e.target.value)} className={inputClass} placeholder="Ej: Cédula, Diploma..."/>
                   </div>
                   <div className="md:col-span-5">
-                    <label className={labelClass}>Archivo <span className="text-gray-400 normal-case font-normal">(solo PDF, máx. {MAX_DOC_MB} MB)</span></label>
+                    <label className={labelClass}>Archivo <span className="text-coolGrey normal-case font-normal">(solo PDF, máx. {MAX_DOC_MB} MB)</span></label>
                     <div className="relative">
                       <input id="fileInput" type="file" accept=".pdf,application/pdf" onChange={seleccionarArchivo}
                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"/>
-                      <div className="w-full border border-gray-200 rounded-xl p-2.5 text-xs bg-white flex items-center justify-between text-gray-500 hover:border-gray-300 transition-all">
-                        <span className="truncate">{currentFile ? currentFile.name : "Seleccionar archivo PDF..."}</span>
-                        <Icon name="FileText" size={14} className="text-gray-400 flex-shrink-0 ml-2"/>
+                      <div className="w-full border border-gray-200 rounded-md px-3 py-2 text-xs bg-white flex items-center justify-between text-coolGrey hover:border-gray-300 transition-all min-h-[38px]">
+                        <span className={`truncate ${currentFile ? 'text-royalBlue font-semibold' : ''}`}>{currentFile ? currentFile.name : "Seleccionar archivo PDF..."}</span>
+                        <Icon name="FileText" size={14} className="text-coolGrey flex-shrink-0 ml-2"/>
                       </div>
                     </div>
                   </div>
                   <div className="md:col-span-2">
-                    <button onClick={addAttachment} type="button" className="w-full bg-gray-800 hover:bg-black text-white rounded-xl py-2.5 text-[10px] font-black uppercase tracking-widest shadow-lg active:scale-95 transition-all">Agregar</button>
+                    <button onClick={addAttachment} type="button" className="w-full btn-corp-navy rounded-md py-2.5 text-[10px]">Agregar</button>
                   </div>
                 </div>
 
                 {attachments.length > 0 && (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-4 border-t border-gray-100">
                     {attachments.map(att => (
-                      <div key={att.id} className="flex justify-between items-center bg-gray-50 p-3 rounded-2xl border border-gray-200 shadow-sm animate-scale-in">
+                      <div key={att.id} className="flex justify-between items-center bg-[#F6F7F9] px-3.5 py-2.5 rounded-md border border-gray-200/80 animate-scale-in">
                         <div className="flex items-center gap-3 overflow-hidden">
-                          <div className="bg-white p-2 rounded-xl text-vividBlue shadow-inner border border-gray-100"><Icon name="FileText" size={16}/></div>
+                          <div className="bg-white p-1.5 rounded text-royalBlue border border-gray-200"><Icon name="FileText" size={15}/></div>
                           <div className="truncate">
-                            <div className="text-[11px] font-black text-gray-700 uppercase tracking-tight truncate">{att.name}</div>
-                            <div className="text-[9px] text-gray-400 truncate">{att.file.name}</div>
+                            <div className="text-xs font-semibold text-royalBlue uppercase tracking-wide truncate">{att.name}</div>
+                            <div className="text-[10px] text-coolGrey truncate">{att.file.name}</div>
                           </div>
                         </div>
-                        <button onClick={() => setAttachments(a => a.filter(x => x.id !== att.id))} className="text-vividRed hover:bg-red-50 p-2 rounded-xl transition-all flex-shrink-0 ml-2">
-                          <Icon name="Trash" size={16}/>
+                        <button onClick={() => setAttachments(a => a.filter(x => x.id !== att.id))} className="text-coolGrey hover:text-g4sRed p-1.5 rounded transition-colors flex-shrink-0 ml-2">
+                          <Icon name="Trash" size={15}/>
                         </button>
                       </div>
                     ))}
@@ -1280,38 +1446,40 @@ const CreateRequest = ({ userContext, setView, onReload, masterData }) => {
             <div className="p-6">
               <FormSection icon="FileText" title="Notas Adicionales">
                 <textarea name="notas" maxLength={3000} value={formData.notas} onChange={handleChange}
-                  className="w-full border border-gray-200 rounded-xl p-4 text-xs h-28 outline-none focus:ring-2 focus:ring-gray-300 bg-white transition-all resize-none hover:border-gray-300"
+                  className="w-full border border-gray-200 rounded-md p-3.5 text-xs text-royalBlue h-28 outline-none focus:border-royalBlue bg-white transition-colors resize-none hover:border-gray-300"
                   placeholder="Observaciones relevantes del caso..."/>
-                <div className="text-right text-[9px] font-black text-gray-300 uppercase tracking-widest mt-1">{formData.notas.length} / 3000 CARACTERES</div>
+                <div className="text-right text-[10px] text-coolGrey uppercase tracking-widest mt-1">{formData.notas.length} / 3000 caracteres</div>
               </FormSection>
             </div>
           </div>
 
-          <div className="flex flex-col md:flex-row items-center justify-between gap-4 pt-4">
-            <button type="button" onClick={() => setStep(1)} className="w-full md:w-auto px-8 py-3 rounded-2xl text-xs font-black uppercase tracking-widest text-gray-400 hover:bg-gray-100 transition-all">← Anterior</button>
-            <div className="flex gap-4 w-full md:w-auto">
-              <button type="button" onClick={() => setView('history')} className="flex-1 md:flex-none px-8 py-3 rounded-2xl text-xs font-black uppercase tracking-widest text-gray-400 hover:bg-gray-100 transition-all">Cancelar</button>
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4 pt-6">
+            <button type="button" onClick={() => setStep(1)} className="w-full md:w-auto px-6 py-2.5 rounded-md text-xs btn-corp-outline">← Anterior</button>
+            <div className="flex gap-3 w-full md:w-auto">
+              <button type="button" onClick={() => setView('history')} className="flex-1 md:flex-none px-6 py-2.5 rounded-md text-xs font-semibold uppercase tracking-widest text-coolGrey hover:text-royalBlue">Cancelar</button>
               <button type="button" onClick={handleSubmit} disabled={uploading}
-                className="flex-1 md:flex-none px-12 py-3 rounded-2xl text-xs font-black uppercase tracking-widest bg-vividRed text-white shadow-xl shadow-red-500/30 hover:scale-105 active:scale-95 transition-all btn-3d disabled:opacity-50 flex items-center justify-center gap-3">
-                {uploading ? <><Icon name="RefreshCw" size={16} className="animate-spin"/> Guardando...</> : <><Icon name="Check" size={16}/> Enviar Solicitud</>}
+                className="flex-1 md:flex-none px-9 py-2.5 rounded-md text-xs btn-corp-primary flex items-center justify-center gap-2">
+                {uploading
+                  ? <><Icon name="RefreshCw" size={15} className="animate-spin"/> {uploadProgress.total > 0 ? `Guardando (${uploadProgress.current}/${uploadProgress.total})...` : 'Guardando...'}</>
+                  : <><Icon name="Check" size={15}/> Enviar Solicitud</>}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      <AlertModal show={showValidationAlert} title="Faltan Datos" items={missingFields} onClose={() => setShowValidationAlert(false)}/>
+      <AlertModal show={showValidationAlert} title="Información Incompleta" items={missingFields} onClose={() => setShowValidationAlert(false)}/>
     </div>
   );
 };
 
 // ─── CARGA MASIVA ─────────────────────────────────────────────────────────
 const BulkUpload = ({ userContext, setView, onReload }) => {
-  const [selectedClient, setSelectedClient] = useState('');
-  const [downloading, setDownloading]       = useState(false);
-  const [uploading, setUploading]           = useState(false);
-  const [file, setFile]                     = useState(null);
-  const [uploadResult, setUploadResult]     = useState(null);
+  const [selectedClient, setSelectedClient]           = useState('');
+  const [downloading, setDownloading]                 = useState(false);
+  const [uploading, setUploading]                     = useState(false);
+  const [file, setFile]                               = useState(null);
+  const [uploadResult, setUploadResult]               = useState(null);
   const [showValidationAlert, setShowValidationAlert] = useState(false);
   const [validationErrors, setValidationErrors]       = useState([]);
 
@@ -1325,7 +1493,7 @@ const BulkUpload = ({ userContext, setView, onReload }) => {
       const response = await runServer('getTemplateName', { clientId: selectedClient });
       if (!response.success) throw new Error(response.message || "Error al obtener plantilla.");
       const filename = response.filename;
-      
+
       const fileRes = await runServer('getFileBase64', { filename });
       if (fileRes && fileRes.success && fileRes.base64) {
         const mime = fileRes.mimeType || 'text/csv';
@@ -1397,119 +1565,163 @@ const BulkUpload = ({ userContext, setView, onReload }) => {
     reader.readAsDataURL(file);
   };
 
-  if (uploadResult) return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-6 bg-black/30 backdrop-blur-sm animate-fade-in">
-      <div className="bg-white p-10 rounded-3xl shadow-2xl text-center max-w-md w-full border border-gray-100 animate-scale-in">
-        <div className="w-24 h-24 bg-vividGreen/10 rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-inner transform rotate-12">
-          <Icon name="CheckCircle" size={48} className="text-vividGreen -rotate-12"/>
+  if (uploadResult) return ReactDOM.createPortal(
+    <div className="fixed inset-0 w-screen h-screen z-[9995] flex items-center justify-center p-6 glass-fullscreen-overlay animate-fade-in">
+      <div className="glass-modal-card p-9 rounded-2xl text-center max-w-md w-full animate-scale-in relative overflow-hidden">
+        <div className="absolute top-0 inset-x-0 h-[2.5px] bg-emerald-600"></div>
+        <div className="w-14 h-14 bg-emerald-50/90 border border-emerald-200/70 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-5">
+          <Icon name="CheckCircle" size={28}/>
         </div>
-        <h2 className="text-3xl font-black text-gray-800 mb-2 tracking-tight">¡Carga Finalizada!</h2>
-        <p className="text-gray-400 text-xs font-bold uppercase tracking-widest mb-8 text-center">Resultados del procesamiento masivo</p>
-        <div className="bg-gray-50/50 p-6 rounded-3xl border border-gray-100 text-left mb-6 space-y-4">
+        <h2 className="text-2xl font-light text-royalBlue mb-1 tracking-wide">Carga Finalizada</h2>
+        <p className="text-coolGrey text-[11px] uppercase tracking-[0.16em] mb-7">Resumen del procesamiento masivo</p>
+        <div className="bg-white/65 p-5 rounded-xl border border-white/85 text-left mb-6 space-y-3">
           <div className="flex justify-between items-center">
-            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Exitosos</span>
-            <span className="font-mono font-black text-vividGreen bg-white px-3 py-1 rounded-xl shadow-sm border border-gray-100">{uploadResult.loaded}</span>
+            <span className="text-[10px] font-semibold text-coolGrey uppercase tracking-widest">Registros Exitosos</span>
+            <span className="font-mono font-semibold text-xs text-emerald-700 bg-white px-2.5 py-1 rounded border border-gray-200">{uploadResult.loaded}</span>
           </div>
           <div className="flex justify-between items-center">
-            <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">Fallidos</span>
-            <span className={`font-mono font-black px-3 py-1 rounded-xl shadow-sm border border-gray-100 ${uploadResult.failed > 0 ? 'text-vividRed bg-vividRed/5' : 'text-gray-400 bg-white'}`}>{uploadResult.failed}</span>
+            <span className="text-[10px] font-semibold text-coolGrey uppercase tracking-widest">Registros Fallidos</span>
+            <span className={`font-mono font-semibold text-xs px-2.5 py-1 rounded border border-gray-200 ${uploadResult.failed > 0 ? 'text-g4sRed bg-red-50' : 'text-coolGrey bg-white'}`}>{uploadResult.failed}</span>
           </div>
         </div>
         {uploadResult.technicalErrors?.length > 0 && (
-          <div className="bg-vividRed/[0.03] border border-vividRed/10 rounded-2xl p-4 mb-8 text-left max-h-36 overflow-y-auto">
-            <p className="text-[9px] font-black text-vividRed uppercase tracking-widest mb-2">Errores Técnicos Detectados:</p>
-            <ul className="text-[10px] text-gray-600 space-y-1.5 list-disc list-inside font-medium">
-              {uploadResult.technicalErrors.map((e,i) => <li key={i} className="leading-tight">{e}</li>)}
+          <div className="bg-red-50/70 border border-red-200/60 rounded-xl p-3.5 mb-6 text-left max-h-36 overflow-y-auto custom-scrollbar">
+            <p className="text-[10px] font-semibold text-g4sRed uppercase tracking-widest mb-1.5">Errores Técnicos Detectados:</p>
+            <ul className="text-[11px] text-royalBlue space-y-1 list-disc list-inside">
+              {uploadResult.technicalErrors.map((e,i) => <li key={i}>{e}</li>)}
             </ul>
           </div>
         )}
-        <div className="grid grid-cols-1 gap-4">
-          <button onClick={() => { setFile(null); setUploadResult(null); }} className="btn-3d-blue py-4 rounded-2xl flex items-center justify-center gap-3">
-            <Icon name="Upload" size={18}/> <span className="text-xs font-black uppercase tracking-widest">Subir Otro</span>
+        <div className="grid grid-cols-1 gap-2.5">
+          <button onClick={() => { setFile(null); setUploadResult(null); }} className="btn-corp-navy py-3 rounded-lg flex items-center justify-center gap-2 text-xs shadow-sm">
+            <Icon name="Upload" size={15}/> <span>Subir Otro Archivo</span>
           </button>
-          <button onClick={() => setView('history')} className="btn-3d-gray py-4 rounded-2xl flex items-center justify-center gap-3">
-            <Icon name="History" size={18}/> <span className="text-xs font-black uppercase tracking-widest text-gray-600">Ver Historial</span>
+          <button onClick={() => setView('history')} className="bg-white/80 hover:bg-white text-royalBlue border border-white/90 py-3 rounded-lg flex items-center justify-center gap-2 text-xs font-semibold uppercase tracking-wider transition-all">
+            <Icon name="History" size={15}/> <span>{userContext?.role === 'Cliente Creación' ? 'Volver al Inicio' : 'Ver Histórico'}</span>
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 
   return (
     <div className="p-6 md:p-8 max-w-4xl mx-auto animate-fade-in">
-      <h2 className="text-2xl font-bold text-gray-800 mb-6">Carga Masiva</h2>
-      <div className="bg-white p-8 rounded-xl shadow-sm border border-gray-200">
+      <div className="mb-6">
+        <h2 className="text-2xl font-light text-royalBlue tracking-wide">Carga Masiva</h2>
+        <p className="text-xs text-coolGrey mt-0.5">Importación estructurada de solicitudes mediante plantilla CSV oficial.</p>
+      </div>
+
+      <div className="bg-white p-7 md:p-8 rounded-lg border border-gray-200/90">
         <div className="mb-8 max-w-sm">
           <SearchableSelect
-            label="Cliente"
+            label="Cliente Asociado"
             required
             value={selectedClient}
             onChange={val => setSelectedClient(val)}
             options={clients.map(id => ({ value: id, label: userContext?.clientNames?.[id] || id }))}
           />
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          <div className="border-r border-gray-100 pr-6">
-            <div className="w-16 h-16 bg-blue-50 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-4"><Icon name="Download" size={32}/></div>
-            <h3 className="text-lg font-bold text-gray-700 text-center mb-2">Paso 1: Descargar Plantilla</h3>
-            <p className="text-sm text-gray-500 text-center mb-5">Obtenga el formato CSV para este cliente.</p>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 pt-2 border-t border-gray-100">
+          <div className="md:border-r border-gray-100 md:pr-8 pt-4">
+            <div className="w-11 h-11 bg-[#10253F]/[0.05] text-royalBlue rounded-md flex items-center justify-center mb-4">
+              <Icon name="Download" size={20}/>
+            </div>
+            <div className="text-[10px] font-semibold text-coolGrey uppercase tracking-[0.15em] mb-1">Paso 01</div>
+            <h3 className="text-base font-semibold text-royalBlue mb-1.5">Descargar Plantilla</h3>
+            <p className="text-xs text-coolGrey mb-5 leading-relaxed">Obtenga el formato CSV parametrizado específicamente para el cliente seleccionado.</p>
             <button onClick={handleDownloadTemplate} disabled={downloading || !selectedClient}
-              className="flex items-center justify-center gap-2 mx-auto text-blue-600 font-bold hover:underline text-sm btn-action disabled:opacity-50">
-              {downloading ? <><Icon name="RefreshCw" size={15} className="animate-spin"/> Buscando...</> : <><Icon name="Download" size={15}/> Descargar Plantilla</>}
+              className="btn-corp-outline px-5 py-2.5 rounded-md text-[11px] inline-flex items-center gap-2">
+              {downloading ? <><Icon name="RefreshCw" size={14} className="animate-spin"/> Obteniendo...</> : <><Icon name="Download" size={14}/> Descargar Formato CSV</>}
             </button>
           </div>
-          <div className="pl-0 md:pl-4">
-            <div className="w-16 h-16 bg-green-50 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4"><Icon name="Upload" size={32}/></div>
-            <h3 className="text-lg font-bold text-gray-700 text-center mb-2">Paso 2: Subir Datos</h3>
-            <p className="text-sm text-gray-500 text-center mb-4">Suba el CSV diligenciado.</p>
-            <div className="border-2 border-dashed border-gray-300 rounded-xl p-4 hover:bg-gray-50 cursor-pointer transition relative mb-4">
+
+          <div className="pt-4 md:pl-2">
+            <div className="w-11 h-11 bg-[#E4002B]/[0.06] text-g4sRed rounded-md flex items-center justify-center mb-4">
+              <Icon name="Upload" size={20}/>
+            </div>
+            <div className="text-[10px] font-semibold text-coolGrey uppercase tracking-[0.15em] mb-1">Paso 02</div>
+            <h3 className="text-base font-semibold text-royalBlue mb-1.5">Cargar Archivo Diligenciado</h3>
+            <p className="text-xs text-coolGrey mb-4 leading-relaxed">Adjunte el archivo CSV completado para validar e ingresar los registros.</p>
+
+            <div className="border border-dashed border-gray-300 rounded-md p-4 hover:border-royalBlue/50 bg-[#F6F7F9]/60 cursor-pointer transition relative mb-4">
               <input type="file" accept=".csv" onChange={e => e.target.files?.[0] && setFile(e.target.files[0])} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"/>
-              <div className="text-center text-xs text-gray-400">
-                {file ? <span className="text-green-600 font-bold">{file.name}</span> : "Arrastre o haga clic aquí"}
+              <div className="text-center text-xs text-coolGrey flex items-center justify-center gap-2">
+                <Icon name="FileText" size={14} className={file ? "text-emerald-600" : "text-coolGrey"}/>
+                {file ? <span className="text-royalBlue font-semibold truncate">{file.name}</span> : <span>Seleccionar o arrastrar archivo .CSV</span>}
               </div>
             </div>
+
             <button onClick={handleUpload} disabled={uploading || !file}
-              className="w-full btn-3d-red px-6 py-3 rounded-2xl font-black text-[10px] uppercase tracking-widest disabled:opacity-50 flex items-center justify-center gap-3">
-              {uploading ? <><Icon name="RefreshCw" size={16} className="animate-spin"/> Procesando...</> : <><Icon name="Upload" size={16}/> Procesar Archivo</>}
+              className="w-full btn-corp-primary px-6 py-2.5 rounded-md text-[11px] flex items-center justify-center gap-2">
+              {uploading ? <><Icon name="RefreshCw" size={15} className="animate-spin"/> Procesando registros...</> : <><Icon name="Upload" size={15}/> Procesar Archivo</>}
             </button>
           </div>
         </div>
       </div>
+
       <AlertModal show={showValidationAlert} title="Errores en Plantilla"
-        message="Se encontraron errores en el archivo. La carga fue rechazada."
+        message="Se encontraron inconsistencias en el archivo. La carga fue rechazada."
         items={validationErrors} onClose={() => { setShowValidationAlert(false); setValidationErrors([]); }}/>
     </div>
   );
 };
 
-// ─── PANELES GENERALES ────────────────────────────────────────────────────
+// ─── LOGIN MINIMALISTA SIN BORDES + PULSO DE SEGURIDAD G4S ────────────────
 const LoginView = ({ onSuccess, isLoading }) => (
-  <div className="flex flex-col h-screen bg-gray-100">
-    <div className="bg-appRed h-2 w-full"></div>
-    <div className="flex-1 flex items-center justify-center p-4">
-      <div className="bg-white p-8 rounded-xl shadow-lg max-w-md w-full text-center">
-        <div className="flex justify-center mb-6">
-          <img src="https://www.appsheet.com/template/gettablefileurl?appName=APPFOTOS-6147552&tableName=FOTO&fileName=FOTO_Images%2Ff6c7066e.FOTOGRAFIA.013116.jpg" alt="G4S Logo" className="h-20 w-auto object-contain"/>
+  <div className="flex flex-col h-screen w-full login-canvas relative overflow-hidden select-none">
+    <div className="h-[3px] w-full bg-gradient-to-r from-royalBlue via-g4sRed to-royalBlue"></div>
+
+    <div className="flex-1 flex flex-col items-center justify-center px-6 relative z-10">
+      <div className="max-w-sm w-full text-center animate-fade-in">
+        <div className="flex justify-center mb-7">
+          <img
+            src={G4S_LOGO_URL}
+            alt="G4S Logo"
+            className="h-20 w-auto object-contain mix-blend-multiply"
+          />
         </div>
-        <h1 className="text-2xl font-bold text-gray-800 mb-2">Confiabilidad</h1>
-        <p className="text-gray-500 mb-8 text-sm">Plataforma de Gestión</p>
+
+        <h1 className="text-4xl font-light text-royalBlue tracking-[0.06em] mb-2">Confiabilidad</h1>
+        <div className="flex items-center justify-center gap-3 mb-11">
+          <span className="w-6 h-px bg-champagne"></span>
+          <p className="text-coolGrey text-xs uppercase tracking-[0.24em] font-normal">Plataforma de Gestión</p>
+          <span className="w-6 h-px bg-champagne"></span>
+        </div>
+
         {isLoading ? (
-          <div className="py-6">
-            <div className="w-10 h-10 border-4 border-vividRed border-t-transparent rounded-full animate-spin mx-auto mb-3"></div>
-            <p className="text-xs text-gray-400 font-black uppercase tracking-widest">Autenticando...</p>
-          </div>
+          <ModernLoader
+            icon="ShieldCheck"
+            label="Verificando acceso seguro"
+          />
         ) : (
-          <button onClick={onSuccess} className="w-full btn-3d-blue py-4 px-4 rounded-2xl flex items-center justify-center gap-3 transition">
-            <Icon name="User" size={20}/> <span className="text-sm font-black uppercase tracking-widest">Ingresar con Google</span>
-          </button>
+          <div className="flex flex-col items-center">
+            <button
+              onClick={onSuccess}
+              className="group relative inline-flex items-center justify-center gap-3.5 px-8 py-3.5 bg-white/90 hover:bg-royalBlue text-royalBlue hover:text-white border border-royalBlue/20 hover:border-royalBlue rounded-md transition-all duration-300 shadow-sm hover:shadow-md active:scale-[0.99] w-full max-w-[270px]"
+            >
+              <span className="absolute left-0 top-2 bottom-2 w-[2px] bg-g4sRed rounded-r transition-all duration-300 group-hover:top-0 group-hover:bottom-0"></span>
+              <Icon name="User" size={16} className="text-g4sRed group-hover:text-white transition-colors"/>
+              <span className="text-xs font-semibold uppercase tracking-[0.18em]">Ingresar con Google</span>
+              <Icon name="ChevronRight" size={14} className="text-coolGrey group-hover:text-white group-hover:translate-x-0.5 transition-all"/>
+            </button>
+          </div>
         )}
-        <div className="mt-8 text-[10px] text-gray-400">© 2025 G4S Secure Solutions.</div>
       </div>
+    </div>
+
+    <div className="pb-7 text-center relative z-10">
+      <span className="text-[11px] text-coolGrey tracking-[0.14em] font-light">© G4S Risk Solutions.</span>
     </div>
   </div>
 );
 
-const Sidebar = ({ currentView, setView, onLogout, userContext, syncStatus, lastSync, isOpen, toggleSidebar, isCollapsed, toggleCollapse }) => {
+// ─── SIDEBAR ULTRA DELGADO (52px RETRAÍDO POR DEFECTO) + CUENTA Y SYNC ────
+const Sidebar = ({ currentView, setView, onLogout, userContext, syncStatus, lastSync, onForceSync, isOpen, toggleSidebar, isCollapsed, toggleCollapse }) => {
+  const [accountPopoverOpen, setAccountPopoverOpen] = useState(false);
+  const popoverRef = useRef(null);
+
   const menuItems = useMemo(() => {
     const all = [
       { id: 'home',    icon: 'Home',          title: 'Inicio' },
@@ -1522,77 +1734,201 @@ const Sidebar = ({ currentView, setView, onLogout, userContext, syncStatus, last
     if (role === 'Cliente Consulta') return all.filter(i => ['history'].includes(i.id));
     return all;
   }, [userContext]);
+
+  const userInitials = useMemo(() => {
+    const email = userContext?.email || '';
+    const local = email.split('@')[0] || 'U';
+    const parts = local.split(/[._-]/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return local.slice(0, 2).toUpperCase();
+  }, [userContext]);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target)) {
+        setAccountPopoverOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
   const handleNav = (id) => {
     setView(id);
+    setAccountPopoverOpen(false);
     if (window.innerWidth < 768 && toggleSidebar) toggleSidebar(false);
   };
+
+  const formattedSyncTime = lastSync
+    ? new Date(Number(lastSync)).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    : '--:--';
+
   return (
     <>
-      {isOpen && <div className="fixed inset-0 bg-black/50 z-30 md:hidden" onClick={() => toggleSidebar(false)}></div>}
-      <div className={`fixed inset-y-0 left-0 z-40 ${isCollapsed ? 'w-20' : 'w-64'} bg-white border-r border-gray-200 flex flex-col shadow-lg transform transition-all duration-300 ease-in-out ${isOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0`}>
-        <div className={`p-4 border-b border-gray-100 flex items-center ${isCollapsed ? 'justify-center' : 'justify-between'}`}>
-          <div className="flex items-center gap-3 cursor-pointer overflow-hidden" onClick={() => handleNav('home')}>
-            <img src="https://www.appsheet.com/template/gettablefileurl?appName=APPFOTOS-6147552&tableName=FOTO&fileName=FOTO_Images%2Ff6c7066e.FOTOGRAFIA.013116.jpg" alt="G4S" className="h-8 w-auto object-contain flex-shrink-0"/>
-            {!isCollapsed && <span className="font-bold text-gray-800 text-lg whitespace-nowrap animate-fade-in">Confiabilidad</span>}
+      {isOpen && <div className="fixed inset-0 bg-[#10253F]/40 backdrop-blur-[2px] z-30 md:hidden" onClick={() => toggleSidebar(false)}></div>}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 ${isCollapsed ? 'md:w-[52px] w-[220px]' : 'w-[216px]'} bg-white border-r border-gray-200/90 flex flex-col transition-all duration-300 ease-out ${isOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 select-none`}
+      >
+        <div className={`h-14 border-b border-gray-100 flex items-center ${isCollapsed ? 'md:justify-center justify-between px-3 md:px-0' : 'justify-between px-3.5'}`}>
+          <div className="flex items-center gap-2.5 cursor-pointer overflow-hidden" onClick={() => handleNav('home')}>
+            <img src={G4S_LOGO_URL} alt="G4S" className="h-6 w-auto object-contain flex-shrink-0"/>
+            <span className={`font-semibold text-royalBlue text-sm tracking-wide whitespace-nowrap ${isCollapsed ? 'md:hidden' : ''}`}>Confiabilidad</span>
           </div>
-          <button onClick={() => toggleSidebar(false)} className="md:hidden text-gray-400 hover:text-gray-700"><Icon name="X" size={22}/></button>
+          <button onClick={() => toggleSidebar(false)} className="md:hidden text-coolGrey hover:text-royalBlue p-1">
+            <Icon name="X" size={18}/>
+          </button>
           {!isCollapsed && (
-            <button onClick={toggleCollapse} className="hidden md:flex text-gray-400 hover:text-appBlue transition-colors">
-              <Icon name="Menu" size={20}/>
+            <button onClick={toggleCollapse} title="Retraer menú" className="hidden md:flex text-coolGrey hover:text-royalBlue p-1 rounded hover:bg-gray-100 transition-colors">
+              <Icon name="ChevronLeft" size={16}/>
             </button>
           )}
         </div>
+
         {isCollapsed && (
-          <div className="hidden md:flex justify-center p-3 border-b border-gray-50">
-            <button onClick={toggleCollapse} className="p-2 text-gray-400 hover:text-appBlue bg-gray-50 rounded-lg transition-colors">
-              <Icon name="Menu" size={20}/>
+          <div className="hidden md:flex justify-center py-2 border-b border-gray-100">
+            <button onClick={toggleCollapse} title="Expandir menú" className="w-8 h-7 flex items-center justify-center text-coolGrey hover:text-royalBlue rounded hover:bg-gray-100 transition-colors">
+              <Icon name="Menu" size={16}/>
             </button>
           </div>
         )}
-        <div className="flex-1 overflow-y-auto py-3 space-y-2 px-2">
-          {menuItems.map((item) => (
-            <div key={item.id} onClick={() => handleNav(item.id)} title={isCollapsed ? item.title : ""}
-              className={`px-3 py-3 cursor-pointer transition-all duration-200 rounded-2xl flex items-center ${isCollapsed ? 'justify-center' : 'gap-3'} ${currentView === item.id ? 'bg-vividRed text-white shadow-lg shadow-red-500/30 scale-[1.02]' : 'text-gray-500 hover:bg-gray-100'}`}>
-              <Icon name={item.icon} className={currentView === item.id ? 'text-white' : 'text-gray-400'} size={isCollapsed ? 24 : 20}/>
-              {!isCollapsed && <span className={`font-bold text-xs tracking-wide uppercase ${currentView === item.id ? 'text-white' : ''}`}>{item.title}</span>}
-            </div>
-          ))}
-          <div className="my-4 border-t border-gray-100 mx-2"></div>
-          <div onClick={() => handleNav('config')} title={isCollapsed ? "Configuración" : ""}
-            className={`px-3 py-3 cursor-pointer transition-all duration-200 rounded-2xl flex items-center ${isCollapsed ? 'justify-center' : 'gap-3'} ${currentView === 'config' ? 'bg-vividBlue text-white shadow-lg shadow-blue-500/30 scale-[1.02]' : 'text-gray-500 hover:bg-gray-100'}`}>
-            <Icon name="Settings" className={currentView === 'config' ? 'text-white' : 'text-gray-400'} size={isCollapsed ? 24 : 20}/>
-            {!isCollapsed && <span className={`font-bold text-xs tracking-wide uppercase ${currentView === 'config' ? 'text-white' : ''}`}>Configuración</span>}
-          </div>
-        </div>
-        <div className={`p-4 border-t bg-gray-50 ${isCollapsed ? 'flex flex-col items-center' : ''}`}>
-          <div className="flex flex-col gap-2 mb-3 w-full">
-            <div className={`flex items-center ${isCollapsed ? 'justify-center' : 'gap-2'}`}>
-              <div className="p-2 rounded-full bg-gray-200 flex items-center justify-center min-w-[32px] h-8 w-8"><Icon name="User" size={14} className="text-gray-600"/></div>
-              {!isCollapsed && (
-                <div className="overflow-hidden flex-1 animate-fade-in">
-                  <div className="text-[9px] uppercase font-bold text-gray-400">Usuario</div>
-                  <div className="text-[10px] font-bold text-gray-800 truncate" title={userContext?.email}>{userContext?.email || '...'}</div>
+
+        <nav className="flex-1 py-3 px-1.5 space-y-1 overflow-y-auto overflow-x-hidden">
+          {menuItems.map((item) => {
+            const active = currentView === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => handleNav(item.id)}
+                title={isCollapsed ? item.title : ""}
+                className={`w-full relative group rounded-md transition-all duration-150 flex items-center ${isCollapsed ? 'md:justify-center md:px-0 md:py-2.5 px-3 py-2.5 gap-3' : 'px-3 py-2.5 gap-3'} ${active ? 'bg-[#10253F]/[0.06] text-royalBlue' : 'text-coolGrey hover:text-royalBlue hover:bg-gray-50'}`}
+              >
+                {active && <span className="absolute left-0 top-1.5 bottom-1.5 w-[2.5px] bg-g4sRed rounded-r"></span>}
+                <Icon name={item.icon} size={17} className={`flex-shrink-0 transition-colors ${active ? 'text-g4sRed' : 'text-coolGrey group-hover:text-royalBlue'}`}/>
+                <span className={`text-[11px] uppercase tracking-[0.12em] whitespace-nowrap ${active ? 'font-semibold text-royalBlue' : 'font-normal'} ${isCollapsed ? 'md:hidden' : ''}`}>
+                  {item.title}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="border-t border-gray-100 p-1.5 bg-[#FAFAFB] relative" ref={popoverRef}>
+          {/* MODO RETRAÍDO EN ESCRITORIO (52px) */}
+          <div className={`${isCollapsed ? 'hidden md:flex' : 'hidden'} flex-col items-center gap-1.5 py-1`}>
+            <button
+              onClick={onForceSync}
+              disabled={syncStatus !== 'idle'}
+              title={syncStatus !== 'idle' ? 'Sincronizando...' : `Forzar Sincronización (Últ: ${formattedSyncTime})`}
+              className="w-9 h-9 rounded-md flex items-center justify-center text-coolGrey hover:text-royalBlue hover:bg-white border border-transparent hover:border-gray-200 transition-all disabled:opacity-50"
+            >
+              <Icon name="RefreshCw" size={15} className={syncStatus !== 'idle' ? "animate-spin text-g4sRed" : ""}/>
+            </button>
+
+            <button
+              onClick={() => setAccountPopoverOpen(!accountPopoverOpen)}
+              title={`Cuenta Activa: ${userContext?.email || ''}`}
+              className={`w-9 h-9 rounded-md flex items-center justify-center text-[10px] font-semibold tracking-wider transition-all border ${accountPopoverOpen ? 'bg-royalBlue text-white border-royalBlue' : 'bg-white text-royalBlue border-gray-200 hover:border-royalBlue/40'}`}
+            >
+              {userInitials}
+            </button>
+
+            <button
+              onClick={onLogout}
+              title="Cerrar Sesión"
+              className="w-9 h-8 rounded-md flex items-center justify-center text-coolGrey hover:text-g4sRed hover:bg-white transition-colors"
+            >
+              <Icon name="LogOut" size={15}/>
+            </button>
+
+            {accountPopoverOpen && (
+              <div className="fixed left-[60px] bottom-3 w-64 glass-modal-card rounded-xl p-4 z-50 animate-scale-in text-left">
+                <div className="flex items-start gap-3 pb-3 border-b border-gray-200/70">
+                  <div className="w-9 h-9 rounded-md bg-royalBlue text-white flex items-center justify-center text-xs font-semibold flex-shrink-0">
+                    {userInitials}
+                  </div>
+                  <div className="overflow-hidden flex-1">
+                    <div className="text-[9px] uppercase font-semibold tracking-[0.14em] text-coolGrey">Cuenta Activa</div>
+                    <div className="text-xs font-semibold text-royalBlue truncate" title={userContext?.email}>{userContext?.email}</div>
+                    {userContext?.role && (
+                      <div className="inline-flex items-center gap-1 bg-[#10253F]/[0.06] text-royalBlue px-2 py-0.5 rounded text-[9.5px] font-semibold mt-1.5">
+                        <Icon name="ShieldCheck" size={11} className="text-g4sRed"/> {userContext.role}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              )}
-            </div>
-            {!isCollapsed && (
-              <div className="flex justify-between items-center bg-white border border-gray-200 rounded px-2 py-1 animate-fade-in">
-                <div className="text-gray-500 text-[9px] font-bold flex items-center gap-1">
-                  <Icon name="CloudLightning" size={9}/> {syncStatus !== 'idle' ? '...' : 'Al día'}
+
+                <div className="py-3 border-b border-gray-200/70 space-y-2">
+                  <div className="flex justify-between items-center text-[10px] text-coolGrey">
+                    <span className="flex items-center gap-1"><Icon name="CloudLightning" size={11}/> Estado</span>
+                    <span className="font-semibold text-royalBlue">{syncStatus !== 'idle' ? 'Sincronizando...' : `Al día · ${formattedSyncTime}`}</span>
+                  </div>
+                  <button
+                    onClick={onForceSync}
+                    disabled={syncStatus !== 'idle'}
+                    className="w-full py-2 px-3 rounded-md btn-corp-outline text-[10px] flex items-center justify-center gap-2"
+                  >
+                    <Icon name="RefreshCw" size={12} className={syncStatus !== 'idle' ? "animate-spin text-g4sRed" : ""}/>
+                    <span>{syncStatus !== 'idle' ? 'Sincronizando...' : 'Forzar Sincronización'}</span>
+                  </button>
                 </div>
-                {lastSync && <span className="text-[9px] text-gray-400">{new Date(Number(lastSync)).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</span>}
+
+                <button
+                  onClick={onLogout}
+                  className="mt-2.5 w-full py-2 px-3 rounded-md text-[10px] font-semibold uppercase tracking-widest text-coolGrey hover:text-g4sRed hover:bg-red-50/50 transition-colors flex items-center justify-center gap-2"
+                >
+                  <Icon name="LogOut" size={13}/> Cerrar Sesión
+                </button>
               </div>
             )}
           </div>
-          <button onClick={onLogout} title={isCollapsed ? "Salir" : ""} className={`w-full py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition flex items-center justify-center gap-2 btn-3d-gray ${isCollapsed ? 'px-0' : 'px-3'}`}>
-            <Icon name="LogIn" size={14} className="rotate-180"/> {!isCollapsed && "Cerrar Sesión"}
-          </button>
+
+          {/* MODO EXPANDIDO */}
+          <div className={`${isCollapsed ? 'md:hidden flex' : 'flex'} flex-col gap-2.5 p-2`}>
+            <div className="bg-white border border-gray-200/80 rounded-md p-2.5">
+              <div className="flex items-center gap-2.5 mb-2">
+                <div className="w-7 h-7 rounded bg-royalBlue text-white flex items-center justify-center text-[10px] font-semibold flex-shrink-0">
+                  {userInitials}
+                </div>
+                <div className="overflow-hidden flex-1">
+                  <div className="text-[8.5px] uppercase font-semibold tracking-[0.14em] text-coolGrey">Cuenta Activa</div>
+                  <div className="text-[10.5px] font-semibold text-royalBlue truncate" title={userContext?.email}>{userContext?.email || '...'}</div>
+                </div>
+              </div>
+              {userContext?.role && (
+                <div className="inline-flex items-center gap-1 bg-[#F6F7F9] border border-gray-200/70 text-royalBlue px-2 py-0.5 rounded text-[9.5px] font-semibold w-full">
+                  <Icon name="ShieldCheck" size={11} className="text-g4sRed flex-shrink-0"/>
+                  <span className="truncate">{userContext.role}</span>
+                </div>
+              )}
+            </div>
+
+            <button
+              onClick={onForceSync}
+              disabled={syncStatus !== 'idle'}
+              className="w-full py-2 px-2.5 rounded-md bg-white border border-gray-200 hover:border-royalBlue/40 text-royalBlue text-[10px] font-semibold uppercase tracking-wider flex items-center justify-between transition-all disabled:opacity-50"
+            >
+              <span className="flex items-center gap-1.5 truncate">
+                <Icon name="RefreshCw" size={12} className={syncStatus !== 'idle' ? "animate-spin text-g4sRed" : "text-coolGrey"}/>
+                <span className="truncate">{syncStatus !== 'idle' ? 'Sincronizando...' : 'Sincronizar'}</span>
+              </span>
+              <span className="text-[9px] text-coolGrey font-normal ml-1">{formattedSyncTime}</span>
+            </button>
+
+            <button
+              onClick={onLogout}
+              className="w-full py-2 px-2.5 rounded-md text-[10px] font-semibold uppercase tracking-widest text-coolGrey hover:text-g4sRed hover:bg-white border border-transparent hover:border-gray-200 transition-all flex items-center justify-center gap-1.5"
+            >
+              <Icon name="LogOut" size={13}/> Cerrar Sesión
+            </button>
+          </div>
         </div>
-      </div>
+      </aside>
     </>
   );
 };
 
+// ─── INICIO: BANNER PANORÁMICO ALINEADO + GLASSMORFISMO + ACCIONES ─────────
 const HomeDashboard = ({ userContext, requests, setView, syncStatus }) => {
   const stats = useMemo(() => {
     const total     = requests.length;
@@ -1600,57 +1936,166 @@ const HomeDashboard = ({ userContext, requests, setView, syncStatus }) => {
     const completed = requests.filter(r => (r.EstadoActual||'').toLowerCase().includes('confiable')).length;
     return { total, pending, completed };
   }, [requests]);
+
+  const userName = useMemo(() => (userContext?.email || '').split('@')[0], [userContext]);
+
   return (
-    <div className="p-6 md:p-8 max-w-6xl mx-auto animate-fade-in pb-20">
-      <div className="mb-8 flex items-center gap-3">
-        <h1 className="text-3xl font-bold text-gray-800 truncate">Hola, {userContext.email.split('@')[0]}</h1>
+    <div className="p-6 md:px-10 md:pt-7 md:pb-16 max-w-6xl mx-auto animate-fade-in pb-20">
+      {/* Banner Corporativo Panorámico Alineado a la Grilla */}
+      <div className="relative w-full h-[76px] sm:h-[86px] rounded-xl overflow-hidden mb-8 shadow-sm border border-[#10253F]/15 select-none g4s-panoramic-banner">
+        <svg
+          className="absolute inset-0 w-full h-full pointer-events-none"
+          viewBox="0 0 1200 120"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id="g4sFacetLight" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#ffffff" stopOpacity="0.05" />
+              <stop offset="100%" stopColor="#ffffff" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="g4sFacetDark" x1="100%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#0e1624" stopOpacity="0.36" />
+              <stop offset="100%" stopColor="#0e1624" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <polygon points="260,0 510,0 395,120 175,120" fill="url(#g4sFacetLight)" />
+          <polygon points="510,0 780,0 650,120 395,120" fill="url(#g4sFacetDark)" />
+          <polygon points="780,0 1050,0 930,120 650,120" fill="url(#g4sFacetLight)" />
+          <polygon points="970,0 1200,0 1200,120 870,120" fill="url(#g4sFacetDark)" />
+          <line x1="395" y1="120" x2="510" y2="0" stroke="rgba(255,255,255,0.045)" strokeWidth="1" />
+          <line x1="650" y1="120" x2="780" y2="0" stroke="rgba(255,255,255,0.055)" strokeWidth="1" />
+        </svg>
+
+        <div className="absolute inset-x-0 bottom-0 h-[2.5px] bg-gradient-to-r from-g4sRed via-g4sRed/85 to-royalBlue"></div>
+
+        <div className="relative z-10 w-full h-full px-5 sm:px-8 flex items-center justify-between gap-6">
+          <div className="flex items-center gap-5 h-full">
+            <div className="h-[64px] sm:h-[72px] w-[132px] sm:w-[148px] overflow-hidden relative flex items-center g4s-banner-logo-mask flex-shrink-0">
+              <img
+                src={G4S_BANNER_URL}
+                alt="G4S An Allied Universal Company"
+                className="h-full w-auto max-w-none object-cover object-left"
+              />
+            </div>
+            <div className="hidden lg:block h-8 w-px bg-white/10"></div>
+            <div className="hidden lg:flex flex-col">
+              <span className="text-[9.5px] font-semibold uppercase tracking-[0.24em] text-champagne">Portal Corporativo</span>
+              <span className="text-xs font-light tracking-[0.12em] text-white/80">Confiabilidad &amp; Gestión de Riesgo</span>
+            </div>
+          </div>
+
+          <div className="text-right flex flex-col justify-center">
+            <div className="text-white font-semibold text-xs sm:text-sm tracking-[0.14em] uppercase leading-tight">
+              THERE FOR YOU<span className="text-[9px] align-top ml-0.5 font-normal">TM</span>,
+            </div>
+            <div className="hidden sm:block text-[10px] md:text-[10.5px] text-white/80 font-light tracking-[0.09em] uppercase leading-[1.35] mt-0.5 max-w-md">
+              Atendiendo y protegiendo a clientes, comunidades y personas en todo el mundo.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Encabezado de bienvenida */}
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-coolGrey mb-1">Resumen Operativo</div>
+          <h1 className="text-3xl font-light text-royalBlue tracking-wide truncate">
+            Hola, <span className="font-normal">{userName}</span>
+          </h1>
+          <p className="text-xs text-coolGrey mt-1">Bienvenido al portal de Confiabilidad G4S. Indicadores correspondientes al período activo.</p>
+        </div>
+
         {syncStatus !== 'idle' && (
-          <div className="flex items-center gap-2 bg-blue-50 px-3 py-1 rounded-full border border-blue-100">
-            <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
-            <span className="text-xs font-bold text-blue-600">Sincronizando...</span>
+          <div className="flex items-center gap-2 bg-white px-3.5 py-1.5 rounded-full border border-gray-200 shadow-sm">
+            <div className="w-3 h-3 border-2 border-royalBlue border-t-g4sRed rounded-full animate-spin"></div>
+            <span className="text-[10.5px] font-semibold uppercase tracking-wider text-royalBlue">Sincronizando...</span>
           </div>
         )}
       </div>
-      <p className="text-gray-500 mb-8">Bienvenido al portal de Confiabilidad G4S. Los datos muestran el período activo.</p>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
-        {[
-          { label:'Total', sub:'Solicitudes', val: stats.total,   icon:'FileText',    bg:'bg-vividBlue/10',   fg:'text-vividBlue'   },
-          { label:'En Proceso', sub:'Estudios activos', val: stats.pending,  icon:'Clock',      bg:'bg-vividOrange/10', fg:'text-vividOrange' },
-          { label:'Finalizados', sub:'Estudios completados', val: stats.completed, icon:'CheckCircle', bg:'bg-vividGreen/10',  fg:'text-vividGreen'  },
-        ].map(s => (
-          <div key={s.label} onClick={() => userContext.role !== 'Cliente Creación' && setView('history')}
-            className={`card-3d p-8 relative overflow-hidden group ${userContext.role !== 'Cliente Creación' ? 'cursor-pointer' : 'opacity-80'}`}>
-            <div className={`absolute top-0 right-0 w-24 h-24 -mr-8 -mt-8 rounded-full opacity-10 transition-transform group-hover:scale-150 duration-500 ${s.bg.replace('/10','')}`}></div>
-            <div className="flex justify-between items-start mb-6 relative z-10">
-              <div className={`p-4 ${s.bg} ${s.fg} rounded-2xl shadow-inner`}><Icon name={s.icon} size={28}/></div>
-              <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest">{s.label}</span>
+
+      {/* Tarjetas Informativas en Glassmorfismo Real */}
+      <div className="relative mb-12">
+        <div className="pointer-events-none absolute -top-6 left-8 w-44 h-32 rounded-full bg-royalBlue/[0.06] blur-2xl"></div>
+        <div className="pointer-events-none absolute -bottom-4 left-1/2 -translate-x-1/2 w-52 h-28 rounded-full bg-champagne/30 blur-2xl"></div>
+        <div className="pointer-events-none absolute -top-4 right-10 w-44 h-32 rounded-full bg-g4sRed/[0.05] blur-2xl"></div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10">
+          {[
+            { label: 'Total',       sub: 'Solicitudes del período', val: stats.total,     icon: 'FileText',    accent: 'bg-royalBlue', iconTone: 'text-royalBlue bg-[#10253F]/[0.06]' },
+            { label: 'En Proceso',  sub: 'Estudios activos',        val: stats.pending,   icon: 'Clock',       accent: 'bg-champagne', iconTone: 'text-royalBlue bg-[#CCB9AB]/30'     },
+            { label: 'Finalizados', sub: 'Estudios completados',    val: stats.completed, icon: 'CheckCircle', accent: 'bg-g4sRed',    iconTone: 'text-g4sRed bg-[#E4002B]/[0.07]'    },
+          ].map(s => (
+            <div key={s.label} className="glass-stat-card rounded-xl p-6 cursor-default select-none relative overflow-hidden">
+              <div className={`absolute top-0 left-6 right-6 h-[2px] ${s.accent} opacity-75`}></div>
+              <div className="flex justify-between items-center mb-5">
+                <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${s.iconTone}`}>
+                  <Icon name={s.icon} size={19}/>
+                </div>
+                <span className="text-[10px] font-semibold text-coolGrey uppercase tracking-[0.18em]">{s.label}</span>
+              </div>
+              <div className="text-4xl font-light text-royalBlue tracking-tight mb-1">{s.val}</div>
+              <div className="text-[11px] text-coolGrey tracking-wide">{s.sub}</div>
             </div>
-            <div className="text-4xl font-black text-gray-800 mb-1 relative z-10">{s.val}</div>
-            <div className="text-xs font-bold text-gray-500 uppercase tracking-tight relative z-10">{s.sub}</div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
+
+      {/* Botones Minimalistas Bien Adornados */}
       {userContext.role !== 'Cliente Consulta' && (
-        <div className="animate-fade-in delay-100">
-          <h2 className="text-2xl font-black text-gray-800 mb-6 flex items-center gap-3">
-            <span className="w-1.5 h-8 bg-vividRed rounded-full"></span>
-            ¿Qué deseas hacer hoy?
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <button onClick={() => setView('create')}
-              className="group flex items-center gap-6 p-8 bg-gradient-to-br from-vividRed to-red-800 text-white rounded-3xl shadow-xl hover:shadow-vividRed/40 transition-all duration-300 transform hover:-translate-y-1 active:scale-95 btn-3d">
-              <div className="bg-white/20 p-5 rounded-2xl backdrop-blur-md group-hover:scale-110 transition-transform"><Icon name="ClipboardList" size={36}/></div>
-              <div className="text-left">
-                <div className="text-xl font-black tracking-tight">Nueva Solicitud</div>
-                <div className="text-white/80 text-sm font-medium">Registrar un estudio individual de forma rápida.</div>
+        <div className="animate-fade-in">
+          <div className="flex items-center gap-3 mb-5">
+            <span className="w-5 h-[1.5px] bg-g4sRed"></span>
+            <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-royalBlue">Gestión de Solicitudes</h2>
+            <div className="flex-1 h-px bg-gray-200/80"></div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <button
+              onClick={() => setView('create')}
+              className="ornament-action-card rounded-xl p-7 text-left group flex items-start justify-between gap-5 overflow-hidden"
+            >
+              <span className="absolute top-0 left-0 w-7 h-[2px] bg-g4sRed transition-all duration-300 group-hover:w-14"></span>
+              <span className="absolute top-0 left-0 w-[2px] h-7 bg-g4sRed transition-all duration-300 group-hover:h-12"></span>
+              <span className="absolute bottom-3 right-3 w-3 h-3 border-r border-b border-champagne/80"></span>
+
+              <div className="flex items-start gap-5">
+                <div className="w-12 h-12 rounded-lg bg-[#E4002B]/[0.06] border border-[#E4002B]/15 text-g4sRed flex items-center justify-center flex-shrink-0 group-hover:bg-g4sRed group-hover:text-white transition-colors duration-300">
+                  <Icon name="ClipboardList" size={22}/>
+                </div>
+                <div>
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-g4sRed mb-1">Registro Individual</div>
+                  <div className="text-xl font-light text-royalBlue tracking-wide mb-1.5 group-hover:font-normal">Nueva Solicitud</div>
+                  <p className="text-xs text-coolGrey leading-relaxed">Diligenciar un estudio de confiabilidad paso a paso con cargue de soportes.</p>
+                </div>
+              </div>
+
+              <div className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-coolGrey group-hover:border-royalBlue group-hover:text-royalBlue transition-all flex-shrink-0 mt-1">
+                <Icon name="ArrowUpRight" size={15}/>
               </div>
             </button>
-            <button onClick={() => setView('bulk')}
-              className="group flex items-center gap-6 p-8 bg-white border border-gray-100 text-gray-700 rounded-3xl shadow-xl hover:shadow-vividBlue/20 transition-all duration-300 transform hover:-translate-y-1 active:scale-95 btn-3d">
-              <div className="bg-vividBlue/10 text-vividBlue p-5 rounded-2xl group-hover:scale-110 transition-transform"><Icon name="Upload" size={36}/></div>
-              <div className="text-left">
-                <div className="text-xl font-black tracking-tight text-gray-800">Carga Masiva</div>
-                <div className="text-gray-500 text-sm font-medium">Subir múltiples registros desde archivos CSV.</div>
+
+            <button
+              onClick={() => setView('bulk')}
+              className="ornament-action-card rounded-xl p-7 text-left group flex items-start justify-between gap-5 overflow-hidden"
+            >
+              <span className="absolute top-0 left-0 w-7 h-[2px] bg-royalBlue transition-all duration-300 group-hover:w-14"></span>
+              <span className="absolute top-0 left-0 w-[2px] h-7 bg-royalBlue transition-all duration-300 group-hover:h-12"></span>
+              <span className="absolute bottom-3 right-3 w-3 h-3 border-r border-b border-champagne/80"></span>
+
+              <div className="flex items-start gap-5">
+                <div className="w-12 h-12 rounded-lg bg-[#10253F]/[0.05] border border-[#10253F]/15 text-royalBlue flex items-center justify-center flex-shrink-0 group-hover:bg-royalBlue group-hover:text-white transition-colors duration-300">
+                  <Icon name="Upload" size={22}/>
+                </div>
+                <div>
+                  <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-coolGrey mb-1">Procesamiento por Lotes</div>
+                  <div className="text-xl font-light text-royalBlue tracking-wide mb-1.5 group-hover:font-normal">Carga Masiva</div>
+                  <p className="text-xs text-coolGrey leading-relaxed">Importar múltiples candidatos simultáneamente mediante plantilla CSV.</p>
+                </div>
+              </div>
+
+              <div className="w-8 h-8 rounded-full border border-gray-200 flex items-center justify-center text-coolGrey group-hover:border-royalBlue group-hover:text-royalBlue transition-all flex-shrink-0 mt-1">
+                <Icon name="ArrowUpRight" size={15}/>
               </div>
             </button>
           </div>
@@ -1668,6 +2113,7 @@ const PERIODS = [
   { key: 'all',   label: 'Histórico' },
 ];
 
+// ─── HISTÓRICO DE SOLICITUDES ─────────────────────────────────────────────
 const RequestList = ({ setView, setSelectedRequest, initialData, onRefresh, onChangePeriod, currentPeriod, refreshing, userContext, masterData }) => {
   const [filter,       setFilter]       = useState('Todo');
   const [search,       setSearch]       = useState('');
@@ -1757,69 +2203,72 @@ const RequestList = ({ setView, setSelectedRequest, initialData, onRefresh, onCh
 
   return (
     <div className="p-4 md:p-6 h-full flex flex-col animate-fade-in overflow-hidden">
-      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm mb-4 overflow-hidden">
-        <div className="p-4 bg-gray-50/50 border-b border-gray-100">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="bg-appBlue p-2 rounded-lg text-white shadow-sm">
-                <Icon name="Filter" size={18}/>
-              </div>
-              <div>
-                <h2 className="text-sm font-bold text-gray-800">Filtros de Búsqueda</h2>
-                <p className="text-[10px] text-gray-500 font-medium uppercase tracking-wider">Gestión de Solicitudes</p>
-              </div>
+      <div className="bg-white rounded-lg border border-gray-200/90 mb-3 overflow-hidden flex-shrink-0">
+        <div className="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="w-7 h-7 rounded bg-[#10253F]/[0.06] text-royalBlue flex items-center justify-center">
+              <Icon name="Filter" size={14}/>
             </div>
-            <div className="flex items-center gap-3">
-              <button onClick={handleExport} className="px-4 py-2 text-vividGreen hover:bg-vividGreen/10 border border-vividGreen/20 rounded-2xl bg-white flex items-center gap-2 text-[10px] font-black uppercase tracking-tight transition-all btn-3d shadow-gray-200">
-                <Icon name="Download" size={14}/> Exportar CSV
-              </button>
-              <button onClick={onRefresh} disabled={refreshing} className="px-4 py-2 text-vividBlue hover:bg-vividBlue/10 border border-vividBlue/20 rounded-2xl bg-white flex items-center gap-2 text-[10px] font-black uppercase tracking-tight transition-all btn-3d shadow-gray-200 disabled:opacity-50">
-                <Icon name="RefreshCw" size={14} className={refreshing ? "animate-spin" : ""}/>
-                {refreshing ? 'Sincronizando...' : 'Actualizar'}
-              </button>
+            <div>
+              <h2 className="text-sm font-semibold text-royalBlue leading-tight">Histórico de Solicitudes</h2>
+              <p className="text-[10px] text-coolGrey uppercase tracking-widest">Consulta y trazabilidad</p>
             </div>
           </div>
+
+          <div className="flex items-center gap-2">
+            <button onClick={handleExport} className="px-3.5 py-1.5 rounded-md btn-corp-outline text-[10px] flex items-center gap-1.5">
+              <Icon name="Download" size={13}/> Exportar CSV
+            </button>
+            <button onClick={onRefresh} disabled={refreshing} className="px-3.5 py-1.5 rounded-md btn-corp-navy text-[10px] flex items-center gap-1.5">
+              <Icon name="RefreshCw" size={13} className={refreshing ? "animate-spin" : ""}/>
+              {refreshing ? 'Sincronizando...' : 'Actualizar'}
+            </button>
+          </div>
         </div>
-        <div className="p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3 bg-gray-100 p-1 rounded-xl border border-gray-200">
+
+        <div className="p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-1 bg-[#F6F7F9] p-1 rounded-md border border-gray-200/80 overflow-x-auto">
               {PERIODS.map(p => (
                 <button key={p.key} onClick={() => onChangePeriod(p.key)}
-                  className={`px-4 py-1.5 rounded-lg text-[11px] font-bold transition-all ${currentPeriod === p.key ? 'bg-white text-appBlue shadow-sm' : 'text-gray-500 hover:text-gray-700'}`}>
+                  className={`px-3.5 py-1 rounded text-[11px] font-semibold transition-all whitespace-nowrap ${currentPeriod === p.key ? 'bg-royalBlue text-white shadow-sm' : 'text-coolGrey hover:text-royalBlue'}`}>
                   {p.label}
                 </button>
               ))}
             </div>
-            <div className="flex items-center gap-4">
-               <label className={`flex items-center gap-3 p-2 px-4 rounded-xl border transition-all cursor-pointer select-none ${onlyMine ? 'bg-blue-50 border-blue-200' : 'bg-white border-gray-200'}`}>
-                <div onClick={() => !isForcedMyRequests && setOnlyMine(!onlyMine)} className={`w-10 h-5 rounded-full transition-colors duration-200 flex items-center px-0.5 ${onlyMine ? 'bg-appBlue' : 'bg-gray-300'} ${isForcedMyRequests ? 'opacity-50 cursor-not-allowed' : ''}`}>
-                  <div className={`w-4 h-4 bg-white rounded-full shadow transform transition-transform duration-200 ${onlyMine ? 'translate-x-5' : 'translate-x-0'}`}></div>
+
+            <div className="flex items-center gap-3">
+              <label className={`flex items-center gap-2.5 py-1.5 px-3 rounded-md border transition-all cursor-pointer select-none ${onlyMine ? 'bg-[#10253F]/[0.04] border-royalBlue/30' : 'bg-white border-gray-200'}`}>
+                <div onClick={() => !isForcedMyRequests && setOnlyMine(!onlyMine)} className={`w-8 h-4 rounded-full transition-colors duration-200 flex items-center px-0.5 ${onlyMine ? 'bg-g4sRed' : 'bg-gray-300'} ${isForcedMyRequests ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                  <div className={`w-3 h-3 bg-white rounded-full shadow transform transition-transform duration-200 ${onlyMine ? 'translate-x-4' : 'translate-x-0'}`}></div>
                 </div>
-                <span className={`text-xs font-bold ${onlyMine ? 'text-appBlue' : 'text-gray-600'}`}>Mis Solicitudes</span>
-                {isForcedMyRequests && <Icon name="ShieldCheck" size={12} className="text-appBlue" title="Forzado por administrador"/>}
+                <span className={`text-[11px] font-semibold ${onlyMine ? 'text-royalBlue' : 'text-coolGrey'}`}>Mis Solicitudes</span>
+                {isForcedMyRequests && <Icon name="ShieldCheck" size={12} className="text-royalBlue" title="Forzado por administrador"/>}
               </label>
-              <div className="bg-gray-800 text-white px-3 py-2 rounded-xl text-xs font-black shadow-lg">
-                {filteredRequests.length} <span className="text-[10px] text-gray-400 font-normal ml-1">REGISTROS</span>
+
+              <div className="bg-royalBlue text-white px-3 py-1.5 rounded-md text-xs font-semibold tracking-wider">
+                {filteredRequests.length} <span className="text-[9.5px] text-champagne font-normal uppercase ml-1">registros</span>
               </div>
             </div>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-            <div className="md:col-span-4 relative group">
-              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-appBlue transition-colors"><Icon name="Search" size={16}/></div>
-              <input type="text" className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-appBlue/20 focus:border-appBlue transition-all"
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div className="md:col-span-4 relative">
+              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-coolGrey"><Icon name="Search" size={14}/></div>
+              <input type="text" className="w-full pl-9 pr-3 py-2 bg-[#F6F7F9] border border-gray-200 rounded-md text-xs text-royalBlue focus:outline-none focus:bg-white focus:border-royalBlue transition-all"
                 placeholder="ID, Cédula o Nombre del evaluado..." value={search} onChange={e => setSearch(e.target.value)}/>
             </div>
-            <div className="md:col-span-4 flex items-center gap-2 bg-gray-50 border border-gray-200 rounded-xl px-3 py-1">
-              <Icon name="Calendar" size={14} className="text-gray-400"/>
+            <div className="md:col-span-4 flex items-center gap-2 bg-[#F6F7F9] border border-gray-200 rounded-md px-3 py-1">
+              <Icon name="Calendar" size={14} className="text-coolGrey flex-shrink-0"/>
               <input type="date" value={dateRange.start} onChange={e => setDateRange({...dateRange, start: e.target.value})}
-                className="w-full bg-transparent p-1.5 text-[11px] font-medium focus:outline-none"/>
+                className="w-full bg-transparent py-1 text-[11px] text-royalBlue focus:outline-none"/>
               <span className="text-gray-300">|</span>
               <input type="date" value={dateRange.end} onChange={e => setDateRange({...dateRange, end: e.target.value})}
-                className="w-full bg-transparent p-1.5 text-[11px] font-medium focus:outline-none"/>
+                className="w-full bg-transparent py-1 text-[11px] text-royalBlue focus:outline-none"/>
             </div>
             <div className="md:col-span-4">
               <select value={clientFilter} onChange={e => setClientFilter(e.target.value)}
-                className="w-full bg-gray-50 border border-gray-200 rounded-xl p-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-appBlue/20 focus:border-appBlue transition-all appearance-none cursor-pointer">
+                className="w-full bg-[#F6F7F9] border border-gray-200 rounded-md px-3 py-2 text-xs text-royalBlue focus:outline-none focus:bg-white focus:border-royalBlue transition-all cursor-pointer">
                 <option value="">Todos los Clientes</option>
                 {userContext?.allowedClientIds?.map(id => <option key={id} value={id}>{userContext.clientNames?.[id] || id}</option>)}
               </select>
@@ -1829,25 +2278,26 @@ const RequestList = ({ setView, setSelectedRequest, initialData, onRefresh, onCh
       </div>
 
       {refreshing && (
-        <div className="flex items-center justify-center p-2 mb-3 bg-blue-50 border border-blue-100 rounded-lg animate-fade-in">
-          <Icon name="RefreshCw" size={13} className="animate-spin text-blue-600 mr-2"/>
-          <span className="text-xs font-bold text-blue-600">Cargando período: {PERIODS.find(p => p.key === currentPeriod)?.label}...</span>
+        <div className="flex items-center justify-center py-1.5 px-3 mb-2.5 bg-white border border-gray-200 rounded-md animate-fade-in flex-shrink-0">
+          <Icon name="RefreshCw" size={12} className="animate-spin text-g4sRed mr-2"/>
+          <span className="text-[11px] font-semibold text-royalBlue">Cargando período: {PERIODS.find(p => p.key === currentPeriod)?.label}...</span>
         </div>
       )}
 
-      <div className="flex gap-2 mb-3 overflow-x-auto pb-1">
+      <div className="flex gap-1.5 mb-2.5 overflow-x-auto pb-1 flex-shrink-0 custom-scrollbar">
         {statusTabs.map(tab => (
           <button key={tab.name} onClick={() => setFilter(tab.name)}
-            className={`px-3 py-1 rounded-full text-xs font-bold transition whitespace-nowrap flex items-center gap-1.5 border btn-action ${filter === tab.name ? 'bg-gray-800 text-white border-gray-800' : 'bg-white text-gray-600 border-gray-300 hover:bg-gray-50'}`}>
-            {tab.name} <span className={`px-1.5 rounded-full text-[10px] ${filter === tab.name ? 'bg-gray-600 text-white' : 'bg-gray-100 text-gray-500'}`}>{tab.count}</span>
+            className={`px-3 py-1 rounded-md text-[11px] font-semibold transition whitespace-nowrap flex items-center gap-1.5 border btn-action ${filter === tab.name ? 'bg-royalBlue text-white border-royalBlue' : 'bg-white text-coolGrey border-gray-200 hover:text-royalBlue'}`}>
+            {tab.name}
+            <span className={`px-1.5 rounded text-[9.5px] ${filter === tab.name ? 'bg-white/15 text-white' : 'bg-gray-100 text-coolGrey'}`}>{tab.count}</span>
           </button>
         ))}
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border overflow-hidden flex-1 flex flex-col">
+      <div className="bg-white rounded-lg border border-gray-200/90 overflow-hidden flex-1 flex flex-col">
         <div className="overflow-x-auto flex-1 custom-scrollbar">
           <div className="min-w-[1000px]">
-            <div className="grid grid-cols-12 gap-2 p-3 border-b bg-gray-50 text-[10px] font-bold text-gray-400 uppercase tracking-tight sticky top-0 z-10">
+            <div className="grid grid-cols-12 gap-2 px-4 py-2.5 border-b border-gray-200 bg-[#FAFAFB] text-[10px] font-semibold text-coolGrey uppercase tracking-[0.12em] sticky top-0 z-10">
               <div className="col-span-1">N° Sol</div>
               <div className="col-span-2">F. Solicitud</div>
               <div className="col-span-1">Cédula</div>
@@ -1859,12 +2309,12 @@ const RequestList = ({ setView, setSelectedRequest, initialData, onRefresh, onCh
               <div className="col-span-1 text-center">E. ECP</div>
               <div className="col-span-1 text-center">E. EP</div>
             </div>
-            <div className="divide-y divide-gray-100">
+            <div>
               {paginatedData.length === 0 ? (
-                <div className="p-20 text-center flex flex-col items-center justify-center h-full">
+                <div className="p-16 text-center flex flex-col items-center justify-center">
                   {refreshing
-                    ? <><Icon name="RefreshCw" size={32} className="animate-spin text-blue-500 mb-2"/><span className="text-gray-400 text-sm">Cargando...</span></>
-                    : <span className="text-gray-400 italic">No hay registros para el período seleccionado.</span>
+                    ? <ModernLoader icon="History" label="Cargando registros" sublabel="Sincronizando el período seleccionado..." />
+                    : <span className="text-coolGrey text-xs">No hay registros para los criterios seleccionados.</span>
                   }
                 </div>
               ) : paginatedData.map((req, i) => (
@@ -1874,10 +2324,10 @@ const RequestList = ({ setView, setSelectedRequest, initialData, onRefresh, onCh
           </div>
         </div>
         {totalPages > 1 && (
-          <div className="p-2 border-t flex justify-between bg-gray-50 items-center">
-            <button onClick={() => setPage(p => Math.max(1, p-1))} disabled={page===1} className="text-xs px-3 py-1 bg-white border rounded hover:bg-gray-100 disabled:opacity-50 btn-action">Anterior</button>
-            <span className="text-xs font-bold text-gray-600">Pág {page} de {totalPages}</span>
-            <button onClick={() => setPage(p => Math.min(totalPages, p+1))} disabled={page>=totalPages} className="text-xs px-3 py-1 bg-white border rounded hover:bg-gray-100 disabled:opacity-50 btn-action">Siguiente</button>
+          <div className="px-4 py-2 border-t border-gray-100 flex justify-between bg-[#FAFAFB] items-center">
+            <button onClick={() => setPage(p => Math.max(1, p-1))} disabled={page===1} className="text-[11px] px-3 py-1 bg-white border border-gray-200 rounded text-royalBlue hover:bg-gray-50 disabled:opacity-40 btn-action">Anterior</button>
+            <span className="text-[11px] font-semibold text-coolGrey">Página {page} de {totalPages}</span>
+            <button onClick={() => setPage(p => Math.min(totalPages, p+1))} disabled={page>=totalPages} className="text-[11px] px-3 py-1 bg-white border border-gray-200 rounded text-royalBlue hover:bg-gray-50 disabled:opacity-40 btn-action">Siguiente</button>
           </div>
         )}
       </div>
@@ -1885,48 +2335,22 @@ const RequestList = ({ setView, setSelectedRequest, initialData, onRefresh, onCh
   );
 };
 
-const ConfigurationView = ({ userContext, onForceSync, syncStatus, lastSync, onRefreshClients, showToast }) => {
-  return (
-    <div className="p-6 md:p-8 max-w-4xl mx-auto animate-fade-in pb-20">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800">Configuración</h2>
-        <button onClick={onForceSync} disabled={syncStatus !== 'idle'}
-          className="px-5 py-2.5 btn-3d-blue rounded-2xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2 disabled:opacity-50">
-          <Icon name="RefreshCw" size={16} className={syncStatus !== 'idle' ? "animate-spin" : ""}/>
-          {syncStatus !== 'idle' ? 'Sincronizando...' : 'Forzar Sincronización'}
-        </button>
-      </div>
-      <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
-        <div className="flex items-center gap-4">
-          <div className="h-14 w-14 bg-blue-100 rounded-full flex items-center justify-center text-blue-600"><Icon name="User" size={28}/></div>
-          <div>
-            <div className="text-xs uppercase font-bold text-gray-500">Cuenta Activa</div>
-            <div className="text-lg font-bold text-gray-800">{userContext?.email}</div>
-            <div className="inline-flex items-center gap-1 bg-green-100 text-green-700 px-2 py-0.5 rounded text-xs font-bold mt-1">
-              <Icon name="ShieldCheck" size={11}/> {userContext?.role}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
 // ─── APP PRINCIPAL ────────────────────────────────────────────────────────
 const App = () => {
-  const [userCtx,       setUserCtx]       = useState(null);
-  const [initError,     setInitError]     = useState(null);
-  const [sidebarOpen,   setSidebarOpen]   = useState(false);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
-  const [view,          setView]          = useState('loading');
-  const [selectedRequest, setSelectedRequest] = useState(null);
-  const [syncStatus,    setSyncStatus]    = useState('idle');
-  const [lastSync,      setLastSync]      = useState(null);
-  const [toast,         setToast]         = useState(null);
-  const [initialData,   setInitialData]   = useState({ data: [], total: 0 });
-  const [masterData,    setMasterData]    = useState(null);
-  const [period,        setPeriod]        = useState('today');
-  const [isLoading,     setIsLoading]     = useState(true);
+  const [userCtx, setUserCtx]                       = useState(null);
+  const [initError, setInitError]                   = useState(null);
+  const [sidebarOpen, setSidebarOpen]               = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true); // Retraído por defecto (52px)
+  const [view, setView]                             = useState('loading');
+  const [selectedRequest, setSelectedRequest]       = useState(null);
+  const [syncStatus, setSyncStatus]                 = useState('idle');
+  const [lastSync, setLastSync]                     = useState(null);
+  const [toast, setToast]                           = useState(null);
+  const [initialData, setInitialData]               = useState({ data: [], total: 0 });
+  const [masterData, setMasterData]                 = useState(null);
+  const [period, setPeriod]                         = useState('today');
+  const [isLoading, setIsLoading]                   = useState(true);
+  const [showOpeningCurtain, setShowOpeningCurtain] = useState(false);
 
   const showToast = (message, type = 'info') => setToast({ message, type });
 
@@ -1977,6 +2401,9 @@ const App = () => {
         const defaultPeriod = isHistoryDefault ? 'year' : 'today';
         setPeriod(defaultPeriod);
         setView(ctx.role === 'Cliente Consulta' ? 'history' : 'home');
+        setShowOpeningCurtain(true);
+        setTimeout(() => setShowOpeningCurtain(false), 750);
+
         Promise.all([
           runServer('getRequests', { period: defaultPeriod }).then(r => setInitialData(r)),
           runServer('getMasterData', {}).then(m => setMasterData(m))
@@ -1998,25 +2425,29 @@ const App = () => {
   useEffect(() => { handleLogin(); }, []);
 
   if (initError && !userCtx) return (
-    <div className="flex h-screen items-center justify-center flex-col gap-4 bg-gray-50 text-red-700 animate-fade-in p-6">
-      <Icon name="AlertTriangle" size={48} className="text-red-600"/>
-      <div className="text-center">
-        <h1 className="text-2xl font-bold mb-2">Error de Conexión</h1>
-        <p className="text-sm bg-white p-4 rounded-xl border border-red-200 shadow-sm max-w-md">{initError}</p>
+    <div className="flex h-screen items-center justify-center flex-col gap-4 login-canvas text-royalBlue animate-fade-in p-6">
+      <Icon name="AlertTriangle" size={36} className="text-g4sRed"/>
+      <div className="text-center max-w-md">
+        <h1 className="text-xl font-semibold mb-2">Error de Conexión</h1>
+        <p className="text-xs text-coolGrey bg-white p-4 rounded-md border border-gray-200 shadow-sm">{initError}</p>
       </div>
-      <button onClick={() => window.location.reload()} className="px-6 py-2 bg-gray-800 text-white rounded-xl hover:bg-black transition shadow btn-action">Reintentar</button>
+      <button onClick={() => window.location.reload()} className="px-6 py-2.5 btn-corp-navy rounded-md text-xs">Reintentar</button>
     </div>
   );
 
   if (!userCtx || view === 'loading') return <LoginView onSuccess={handleLogin} isLoading={isLoading}/>;
 
   if (view === 'unauthorized') return (
-    <div className="flex h-screen items-center justify-center bg-gray-100 text-center p-8">
-      <div className="bg-white p-8 rounded-xl shadow-lg max-w-md">
-        <Icon name="ShieldCheck" size={48} className="mx-auto text-red-600 mb-4"/>
-        <h1 className="text-xl font-bold text-gray-800 mb-2">Acceso Restringido</h1>
-        <p className="text-gray-500 text-sm mb-4">Su usuario <strong>{userCtx.email}</strong> no tiene permisos registrados en el sistema.</p>
-        <button onClick={() => window.location.reload()} className="text-blue-600 font-bold text-sm hover:underline btn-action">Volver a intentar</button>
+    <div className="flex h-screen items-center justify-center login-canvas text-center p-8">
+      <div className="max-w-md animate-fade-in">
+        <div className="w-14 h-14 rounded-full bg-[#E4002B]/[0.07] text-g4sRed flex items-center justify-center mx-auto mb-5">
+          <Icon name="ShieldCheck" size={28}/>
+        </div>
+        <h1 className="text-2xl font-light text-royalBlue mb-2">Acceso Restringido</h1>
+        <p className="text-coolGrey text-xs mb-6 leading-relaxed">
+          La cuenta <strong className="text-royalBlue font-semibold">{userCtx.email}</strong> no registra permisos activos en el sistema de Confiabilidad.
+        </p>
+        <button onClick={() => window.location.reload()} className="btn-corp-outline px-6 py-2.5 rounded-md text-xs">Volver a intentar</button>
       </div>
     </div>
   );
@@ -2039,24 +2470,51 @@ const App = () => {
       case 'bulk':
         if (role === 'Cliente Consulta') return <RequestList setView={setView} setSelectedRequest={setSelectedRequest} initialData={initialData} onRefresh={() => refreshAll(true)} onChangePeriod={handleChangePeriod} currentPeriod={period} refreshing={syncStatus !== 'idle'} userContext={userCtx} masterData={masterData}/>;
         return <BulkUpload userContext={userCtx} setView={setView} onReload={() => loadRequests()}/>;
-      case 'config':
-        return <ConfigurationView userContext={userCtx} onForceSync={() => refreshAll(true)} syncStatus={syncStatus} lastSync={lastSync} onRefreshClients={() => {}} showToast={showToast}/>;
       default:
         return <HomeDashboard userContext={userCtx} requests={initialData?.data||[]} setView={setView} syncStatus={syncStatus}/>;
     }
   };
 
   return (
-    <div className="flex h-screen bg-gray-100 text-gray-800 animate-fade-in overflow-hidden">
-      <div className="md:hidden fixed top-0 left-0 right-0 h-14 bg-white border-b border-gray-200 z-20 flex items-center px-4 justify-between shadow-sm">
-        <button onClick={() => setSidebarOpen(true)} className="p-2 -ml-2 text-gray-600 btn-action"><Icon name="Menu" size={23}/></button>
-        <span className="font-bold text-gray-800">Confiabilidad</span>
-        <div className="w-8"></div>
+    <div className="flex h-screen bg-[#F6F7F9] text-royalBlue overflow-hidden relative animate-portal-open">
+      {/* Cortina de apertura minimalista al autenticar */}
+      {showOpeningCurtain && (
+        <div className="fixed inset-0 z-[9998] pointer-events-none flex flex-col">
+          <div className="flex-1 bg-royalBlue border-b border-g4sRed/60 curtain-panel-top"></div>
+          <div className="flex-1 bg-royalBlue curtain-panel-bottom"></div>
+        </div>
+      )}
+
+      {/* Barra superior móvil */}
+      <div className="md:hidden fixed top-0 left-0 right-0 h-13 bg-white border-b border-gray-200 z-20 flex items-center px-4 py-2.5 justify-between">
+        <button onClick={() => setSidebarOpen(true)} className="p-1.5 -ml-1.5 text-royalBlue btn-action"><Icon name="Menu" size={20}/></button>
+        <div className="flex items-center gap-2">
+          <img src={G4S_LOGO_URL} alt="G4S" className="h-5 w-auto object-contain"/>
+          <span className="font-semibold text-sm text-royalBlue tracking-wide">Confiabilidad</span>
+        </div>
+        <div className="w-7"></div>
       </div>
-      <Sidebar currentView={view} setView={setView} onLogout={handleLogout} userContext={userCtx} syncStatus={syncStatus} lastSync={lastSync} isOpen={sidebarOpen} toggleSidebar={setSidebarOpen} isCollapsed={isSidebarCollapsed} toggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}/>
-      <div className={`flex-1 ${isSidebarCollapsed ? 'md:ml-20' : 'md:ml-64'} transition-all duration-300 w-full h-full overflow-y-auto pt-14 md:pt-0`}>
+
+      {/* Menú Lateral Delgado */}
+      <Sidebar
+        currentView={view}
+        setView={setView}
+        onLogout={handleLogout}
+        userContext={userCtx}
+        syncStatus={syncStatus}
+        lastSync={lastSync}
+        onForceSync={() => refreshAll(true)}
+        isOpen={sidebarOpen}
+        toggleSidebar={setSidebarOpen}
+        isCollapsed={isSidebarCollapsed}
+        toggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+      />
+
+      {/* Contenedor Principal */}
+      <main className={`flex-1 ${isSidebarCollapsed ? 'md:ml-[52px]' : 'md:ml-[216px]'} transition-all duration-300 ease-out w-full h-full overflow-y-auto pt-12 md:pt-0`}>
         <ErrorBoundary>{renderView()}</ErrorBoundary>
-      </div>
+      </main>
+
       {toast && <Toast message={toast.message} type={toast.type} onClose={() => setToast(null)}/>}
     </div>
   );
