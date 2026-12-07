@@ -1,96 +1,193 @@
 <style type="text/tailwindcss">
   html, body {
-    margin: 0; padding: 0;
-    width: 100%; height: 100%;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
     overflow: hidden;
-    background-color: #f3f4f6;
+    background-color: #F6F7F9;
+    color: #10253F;
+    font-family: 'Gill Sans Light', 'Gill Sans', 'Gill Sans MT', Calibri, Arial, sans-serif;
+    font-weight: 300;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
-  #root { width: 100%; height: 100%; display: flex; flex-direction: column; }
 
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-track { background: #f1f1f1; }
-  ::-webkit-scrollbar-thumb { background: #c1c1c1; border-radius: 4px; }
-  ::-webkit-scrollbar-thumb:hover { background: #a1a1a1; }
+  #root {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
 
-  @import url('https://fonts.googleapis.com/css2?family=Gill+Sans+MT:wght@300;400;700&display=swap');
+  /* Scrollbars minimalistas */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 9999px; }
+  ::-webkit-scrollbar-thumb:hover { background: #97999B; }
 
-body { 
-  font-family: 'Gill Sans', 'Gill Sans MT', 'Gill Sans Light', Calibri, sans-serif; 
-  font-weight: 300;
-}
+  .custom-scrollbar::-webkit-scrollbar { height: 5px; width: 5px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .custom-scrollbar::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 9999px; }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #97999B; }
 
-  .animate-fade-in  { animation: fadeIn 0.25s ease-out; }
-  .animate-scale-in { animation: scaleIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+  /* Animaciones limpias (transform: none al finalizar para no recortar modales fixed) */
+  .animate-fade-in     { animation: fadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  .animate-scale-in    { animation: scaleIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+  .animate-portal-open { animation: portalOpen 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 
-  @keyframes fadeIn  { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-  @keyframes scaleIn { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: scale(1); } }
-  @keyframes spin    { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: none; }
+  }
 
-  .spin-slow { animation: spin 1.5s linear infinite; }
+  @keyframes scaleIn {
+    from { opacity: 0; transform: scale(0.96); }
+    to   { opacity: 1; transform: none; }
+  }
 
+  @keyframes portalOpen {
+    0%   { opacity: 0; transform: scale(0.985); filter: blur(4px); }
+    100% { opacity: 1; transform: none; filter: none; }
+  }
+
+  @keyframes curtainTop {
+    0%   { transform: translateY(0%); opacity: 1; }
+    100% { transform: translateY(-100%); opacity: 0; }
+  }
+
+  @keyframes curtainBottom {
+    0%   { transform: translateY(0%); opacity: 1; }
+    100% { transform: translateY(100%); opacity: 0; }
+  }
+
+  @keyframes securityScan {
+    0%   { transform: translateX(-100%); }
+    50%  { transform: translateX(100%); }
+    100% { transform: translateX(-100%); }
+  }
+
+  @keyframes pulseRing {
+    0%   { transform: scale(0.85); opacity: 0.65; }
+    70%  { transform: scale(1.35); opacity: 0; }
+    100% { transform: scale(1.35); opacity: 0; }
+  }
+
+  /* Spinners orbitales modernos G4S */
+  @keyframes orbitCW {
+    0%   { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  @keyframes orbitCCW {
+    0%   { transform: rotate(360deg); }
+    100% { transform: rotate(0deg); }
+  }
+
+  @keyframes coreBreathe {
+    0%, 100% { transform: scale(0.95); opacity: 0.88; }
+    50%      { transform: scale(1.06); opacity: 1; }
+  }
+
+  .curtain-panel-top    { animation: curtainTop 0.7s cubic-bezier(0.76, 0, 0.24, 1) forwards; }
+  .curtain-panel-bottom { animation: curtainBottom 0.7s cubic-bezier(0.76, 0, 0.24, 1) forwards; }
+  .security-scan-bar    { animation: securityScan 1.8s ease-in-out infinite; }
+  .security-pulse-ring  { animation: pulseRing 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
+  .loader-orbit-cw      { animation: orbitCW 1.45s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+  .loader-orbit-ccw     { animation: orbitCCW 2.1s linear infinite; }
+  .loader-core-breathe  { animation: coreBreathe 2s ease-in-out infinite; }
+
+  /* Lienzo arquitectónico del Login sin tarjeta */
+  .login-canvas {
+    background-color: #FAFAFB;
+    background-image:
+      radial-gradient(circle at 50% 0%, rgba(16, 37, 63, 0.04) 0%, transparent 55%),
+      radial-gradient(circle at 85% 90%, rgba(228, 0, 43, 0.03) 0%, transparent 45%),
+      linear-gradient(to right, rgba(16, 37, 63, 0.025) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(16, 37, 63, 0.025) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+  }
+
+  /* Banner corporativo panorámico sin costuras */
+  .g4s-panoramic-banner {
+    background: linear-gradient(90deg, #1E283A 0%, #222D3F 28%, #263246 65%, #1D2738 100%);
+  }
+  .g4s-banner-logo-mask {
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 78%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 78%, transparent 100%);
+  }
+
+  /* Glassmorfismo de pantalla completa (100vw x 100vh) para Modales */
+  .glass-fullscreen-overlay {
+    background: radial-gradient(circle at 50% 35%, rgba(16, 37, 63, 0.24) 0%, rgba(16, 37, 63, 0.44) 100%);
+    -webkit-backdrop-filter: blur(14px) saturate(145%);
+    backdrop-filter: blur(14px) saturate(145%);
+  }
+
+  /* Superficie en cristal esmerilado para el contenedor del Modal */
+  .glass-modal-card {
+    background: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.66) 100%);
+    -webkit-backdrop-filter: blur(26px) saturate(165%);
+    backdrop-filter: blur(26px) saturate(165%);
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    box-shadow:
+      0 28px 64px -16px rgba(16, 37, 63, 0.28),
+      0 4px 16px -2px rgba(16, 37, 63, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  }
+
+  /* Glassmorfismo real para tarjetas informativas */
+  .glass-stat-card {
+    background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.52) 100%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+    backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid rgba(255, 255, 255, 0.88);
+    box-shadow:
+      0 10px 30px -10px rgba(16, 37, 63, 0.07),
+      0 1px 2px rgba(16, 37, 63, 0.04),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+
+  /* Botones de acción minimalistas ornamentados */
+  .ornament-action-card {
+    position: relative;
+    background: #FFFFFF;
+    border: 1px solid rgba(151, 153, 155, 0.28);
+    transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .ornament-action-card:hover {
+    border-color: rgba(16, 37, 63, 0.35);
+    box-shadow: 0 12px 28px -12px rgba(16, 37, 63, 0.12);
+    transform: translateY(-2px);
+  }
+
+  /* Toast minimalista */
   .toast {
-    @apply fixed bottom-5 right-5 bg-white border border-gray-200 shadow-xl rounded-xl p-4 z-[200] animate-fade-in flex items-center gap-3 max-w-[88vw];
+    @apply fixed bottom-5 right-5 bg-white border border-gray-200 shadow-lg rounded-lg px-4 py-3 z-[9999] animate-fade-in flex items-center gap-3 max-w-[88vw];
   }
 
+  /* Toggle Switch Minimalista G4S */
   .toggle-group {
-    @apply flex rounded-lg overflow-hidden border border-gray-200 bg-gray-100 p-1 gap-1 h-10 w-full max-w-[200px];
+    @apply flex rounded-md overflow-hidden border border-gray-200 bg-gray-50 p-0.5 gap-0.5 h-8 w-full max-w-[148px];
   }
   .toggle-btn {
-    @apply flex-1 text-xs font-bold rounded-md transition-all duration-200 flex items-center justify-center;
+    @apply flex-1 text-[11px] font-semibold tracking-wider rounded-[4px] transition-all duration-150 flex items-center justify-center;
   }
-  .toggle-btn-inactive { @apply text-gray-400; }
-  .toggle-btn-no  { @apply bg-white text-gray-700 shadow-sm border border-gray-200; }
-  .toggle-btn-si  { @apply bg-[#e60023] text-white shadow-md transform scale-105; }
+  .toggle-btn-inactive { @apply text-coolGrey hover:text-royalBlue; }
+  .toggle-btn-no  { @apply bg-white text-royalBlue shadow-sm border border-gray-200/80; }
+  .toggle-btn-si  { @apply bg-g4sRed text-white shadow-sm; }
 
-  /* Botones con feedback visual */
+  /* Botones corporativos limpios */
   .btn-action {
-    @apply transition-all duration-150 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply transition-all duration-150 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed;
   }
-
-  /* Estilos 3D y Modernos */
-  .btn-3d {
-    @apply relative transition-all duration-150 shadow-3d active:shadow-3d-active active:translate-y-[3px] disabled:opacity-50 disabled:translate-y-0 disabled:shadow-none;
+  .btn-corp-primary {
+    @apply bg-g4sRed hover:bg-[#c80025] text-white font-semibold tracking-wider uppercase transition-all duration-150 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed;
   }
-
-  .btn-3d-blue {
-    @apply btn-3d text-white;
-    background-color: #10253F;
-    box-shadow: 0 4px 0 0 rgba(0,0,0,0.25), 0 0 0 0 rgba(16,37,63,0);
+  .btn-corp-navy {
+    @apply bg-royalBlue hover:bg-[#183558] text-white font-semibold tracking-wider uppercase transition-all duration-150 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed;
   }
-  .btn-3d-blue:hover {
-    background-color: #1a3a5c;
-    box-shadow: 0 4px 0 0 rgba(0,0,0,0.25), 0 0 15px rgba(16,37,63,0.4);
+  .btn-corp-outline {
+    @apply bg-white hover:bg-gray-50 text-royalBlue border border-gray-200 hover:border-gray-300 font-semibold tracking-wider uppercase transition-all duration-150 active:scale-[0.99] disabled:opacity-50;
   }
-
-  .btn-3d-red  { @apply btn-3d bg-vividRed  hover:bg-red-600  text-white shadow-red-800/40  hover:shadow-glow-red;  }
-  .btn-3d-gray { @apply btn-3d bg-white     hover:bg-gray-50  text-gray-700 shadow-gray-300; }
-
-  .card-3d {
-    @apply bg-white rounded-3xl border border-gray-100 shadow-card-3d transition-all duration-300 hover:shadow-xl hover:-translate-y-1;
-  }
-
-  .glow-pulse-blue { animation: glowPulseBlue 2s infinite; }
-  .glow-pulse-red  { animation: glowPulseRed 2s infinite; }
-
-  @keyframes glowPulseBlue {
-    0%   { box-shadow: 0 0 5px rgba(16, 37, 63, 0.2); }
-    50%  { box-shadow: 0 0 20px rgba(16, 37, 63, 0.5); }
-    100% { box-shadow: 0 0 5px rgba(16, 37, 63, 0.2); }
-  }
-
-  @keyframes glowPulseRed {
-    0%   { box-shadow: 0 0 5px rgba(211, 47, 47, 0.2); }
-    50%  { box-shadow: 0 0 20px rgba(211, 47, 47, 0.5); }
-    100% { box-shadow: 0 0 5px rgba(211, 47, 47, 0.2); }
-  }
-
-  /* Periodo filter pill */
-  .period-pill        { @apply px-3 py-1.5 rounded-full text-xs font-bold border transition-all duration-150 whitespace-nowrap; }
-  .period-pill-active { background-color: #10253F; @apply text-white border-transparent shadow-sm; }
-  .period-pill-idle   { @apply bg-white text-gray-600 border-gray-300; }
-  .period-pill-idle:hover { border-color: #10253F; color: #10253F; }
-
-  .custom-scrollbar::-webkit-scrollbar { height: 6px; width: 6px; }
-  .custom-scrollbar::-webkit-scrollbar-track { @apply bg-transparent; }
-  .custom-scrollbar::-webkit-scrollbar-thumb { @apply bg-gray-300 rounded-full hover:bg-gray-400; }
 </style>
