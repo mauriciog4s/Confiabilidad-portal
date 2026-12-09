@@ -174,8 +174,28 @@ function getUserContext(email) {
   return context;
 }
 
+// ─── PARSEO DE TIMESTAMPS (SOPORTA EPOCH, ISO Y FORMATO BQ) ──────────────
+function parseTimestampMs(raw) {
+  if (!raw) return 0;
+  const val = (typeof raw === 'object' && raw.value) ? raw.value : raw;
+  if (typeof val === 'number') return Math.abs(val) < 1e12 ? val * 1000 : val;
+  const str = String(val).trim();
+  if (/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(str)) {
+    const num = Number(str);
+    return Math.abs(num) < 1e12 ? num * 1000 : num;
+  }
+  let normalized = str;
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?( UTC)?$/.test(str)) {
+    normalized = str.replace(' ', 'T');
+    if (normalized.endsWith(' UTC')) normalized = normalized.slice(0, -4) + 'Z';
+    else if (!normalized.endsWith('Z')) normalized += 'Z';
+  }
+  const d = new Date(normalized);
+  return isNaN(d.getTime()) ? 0 : d.getTime();
+}
+
 // ─── OBTENER SOLICITUDES ─────────────────────────────────────────────────
-function getRequests(email, { period = 'today', clientId = null } = {}) {
+function getRequests(email, { period = 'today', clientId = null, startDate = null, endDate = null, month = null } = {}) {
   const context = getUserContext(email);
   if (!context.isValidUser) throw new Error("Acceso Denegado.");
 
@@ -184,16 +204,45 @@ function getRequests(email, { period = 'today', clientId = null } = {}) {
   const tableView  = `${projectId}.${DATASET_ID}.${TABLES.READ_VIEW}`;
   const tableTemp  = `${projectId}.${DATASET_ID}.${TABLES.WRITE_TABLE}`;
 
-  const dateFilters = {
-    'today': `DATE(SAFE_CAST(FechaSolicitud AS TIMESTAMP), 'America/Bogota') = CURRENT_DATE('America/Bogota')`,
-    'week':  `SAFE_CAST(FechaSolicitud AS TIMESTAMP) >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 7 DAY)`,
-    'month': `SAFE_CAST(FechaSolicitud AS TIMESTAMP) >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 30 DAY)`,
-    'year':  `SAFE_CAST(FechaSolicitud AS TIMESTAMP) >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 365 DAY)`,
-    'all':   null
-  };
-  const dateClause = dateFilters[period] || dateFilters['today'];
-
   let clientParams = {};
+  const dateClauses = [];
+  const validPeriods = ['today', 'week', 'month', 'year', 'all'];
+  const activePeriod = validPeriods.includes(period) ? period : 'today';
+
+  if (activePeriod === 'today') {
+    dateClauses.push(`DATE(SAFE_CAST(FechaSolicitud AS TIMESTAMP), 'America/Bogota') = CURRENT_DATE('America/Bogota')`);
+  } else if (activePeriod === 'week') {
+    dateClauses.push(`DATE(SAFE_CAST(FechaSolicitud AS TIMESTAMP), 'America/Bogota') >= DATE_SUB(CURRENT_DATE('America/Bogota'), INTERVAL 7 DAY)`);
+  } else if (activePeriod === 'month') {
+    dateClauses.push(`DATE(SAFE_CAST(FechaSolicitud AS TIMESTAMP), 'America/Bogota') >= DATE_SUB(CURRENT_DATE('America/Bogota'), INTERVAL 30 DAY)`);
+  } else if (activePeriod === 'year') {
+    dateClauses.push(`EXTRACT(YEAR FROM DATE(SAFE_CAST(FechaSolicitud AS TIMESTAMP), 'America/Bogota')) = EXTRACT(YEAR FROM CURRENT_DATE('America/Bogota'))`);
+    if (month !== null && month !== undefined && String(month).trim() !== '') {
+      const monthNum = parseInt(String(month).trim(), 10);
+      if (monthNum >= 1 && monthNum <= 12) {
+        dateClauses.push(`EXTRACT(MONTH FROM DATE(SAFE_CAST(FechaSolicitud AS TIMESTAMP), 'America/Bogota')) = SAFE_CAST(@filterMonth AS INT64)`);
+        clientParams.filterMonth = String(monthNum);
+      }
+    }
+  } else if (activePeriod === 'all') {
+    const cleanStart = startDate ? String(startDate).trim() : '';
+    const cleanEnd   = endDate ? String(endDate).trim() : '';
+    const validStart = /^\d{4}-\d{2}-\d{2}$/.test(cleanStart);
+    const validEnd   = /^\d{4}-\d{2}-\d{2}$/.test(cleanEnd);
+
+    if (validStart && validEnd && cleanStart > cleanEnd) {
+      return { data: [], total: 0, period: activePeriod };
+    }
+    if (validStart) {
+      dateClauses.push(`DATE(SAFE_CAST(FechaSolicitud AS TIMESTAMP), 'America/Bogota') >= PARSE_DATE('%Y-%m-%d', @startDate)`);
+      clientParams.startDate = cleanStart;
+    }
+    if (validEnd) {
+      dateClauses.push(`DATE(SAFE_CAST(FechaSolicitud AS TIMESTAMP), 'America/Bogota') <= PARSE_DATE('%Y-%m-%d', @endDate)`);
+      clientParams.endDate = cleanEnd;
+    }
+  }
+
   let clientClause = '';
 
   if (clientId) {
@@ -235,7 +284,7 @@ function getRequests(email, { period = 'today', clientId = null } = {}) {
   const buildWhere = (extra = '') => {
     const parts = [];
     if (clientClause)   parts.push(clientClause);
-    if (dateClause)     parts.push(dateClause);
+    dateClauses.forEach(c => parts.push(c));
     if (securityClause) parts.push(securityClause);
     parts.push(`(EstadoActual IS NULL OR EstadoActual != 'Depurada')`);
     if (extra)          parts.push(extra);
@@ -283,13 +332,9 @@ function getRequests(email, { period = 'today', clientId = null } = {}) {
     const id = row.ID_SolicitudesConfiabilidad;
     if (!seenIds.has(id)) { seenIds.add(id); uniqueRows.push(row); }
   });
-  uniqueRows.sort((a, b) => {
-    const dA = new Date((a.FechaSolicitud?.value || a.FechaSolicitud) || 0);
-    const dB = new Date((b.FechaSolicitud?.value || b.FechaSolicitud) || 0);
-    return dB - dA;
-  });
+  uniqueRows.sort((a, b) => parseTimestampMs(b.FechaSolicitud) - parseTimestampMs(a.FechaSolicitud));
 
-  return { data: uniqueRows, total: uniqueRows.length, period };
+  return { data: uniqueRows, total: uniqueRows.length, period: activePeriod };
 }
 
 // ─── DATOS MAESTROS ──────────────────────────────────────────────────────

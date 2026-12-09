@@ -65,13 +65,78 @@ const isValidPhone = (phone) => {
   return /^\d{7,13}$/.test(String(phone).trim());
 };
 
-// ─── FORMATO DE FECHAS ────────────────────────────────────────────────────
+// ─── FORMATO Y PARSEO DE FECHAS (AMERICA/BOGOTA) ──────────────────────────
+const parseDateValue = (dateInput) => {
+  if (dateInput === null || dateInput === undefined || dateInput === '') return null;
+  const val = (typeof dateInput === 'object' && dateInput.value !== undefined) ? dateInput.value : dateInput;
+  if (val === null || val === undefined || val === '') return null;
+
+  if (typeof val === 'number') {
+    if (isNaN(val)) return null;
+    const ms = Math.abs(val) < 1e12 ? val * 1000 : val;
+    const d = new Date(ms);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  const str = String(val).trim();
+  if (!str) return null;
+
+  if (/^-?\d+(\.\d+)?([eE][+-]?\d+)?$/.test(str)) {
+    const num = Number(str);
+    if (!isNaN(num)) {
+      const ms = Math.abs(num) < 1e12 ? num * 1000 : num;
+      const d = new Date(ms);
+      return isNaN(d.getTime()) ? null : d;
+    }
+  }
+
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) {
+    const d = new Date(`${str}T12:00:00Z`);
+    return isNaN(d.getTime()) ? null : d;
+  }
+
+  let normalized = str;
+  if (/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(\.\d+)?( UTC)?$/.test(str)) {
+    normalized = str.replace(' ', 'T');
+    if (normalized.endsWith(' UTC')) normalized = normalized.slice(0, -4) + 'Z';
+    else if (!normalized.endsWith('Z')) normalized += 'Z';
+  }
+
+  const d = new Date(normalized);
+  return isNaN(d.getTime()) ? null : d;
+};
+
+const getBogotaDateParts = (dateInput) => {
+  const d = parseDateValue(dateInput);
+  if (!d) return null;
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Bogota',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(d);
+    const map = {};
+    parts.forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
+    if (!map.year || !map.month || !map.day) return null;
+    return {
+      year: map.year,
+      month: map.month,
+      day: map.day,
+      ymd: `${map.year}-${map.month}-${map.day}`,
+      monthNum: Number(map.month)
+    };
+  } catch (e) {
+    return null;
+  }
+};
+
 const formatDateCO = (dateInput, includeTime = true) => {
   if (!dateInput) return '';
-  const val = (dateInput && typeof dateInput === 'object' && dateInput.value) ? dateInput.value : dateInput;
+  const val = (dateInput && typeof dateInput === 'object' && dateInput.value !== undefined) ? dateInput.value : dateInput;
   try {
-    const d = new Date(val);
-    if (isNaN(d.getTime())) return String(val);
+    const d = parseDateValue(val);
+    if (!d) return String(val);
     const options = { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' };
     if (includeTime) { options.hour = '2-digit'; options.minute = '2-digit'; options.hour12 = false; }
     return new Intl.DateTimeFormat('es-CO', options).format(d);
@@ -2113,81 +2178,53 @@ const PERIODS = [
   { key: 'all',   label: 'Histórico' },
 ];
 
+const MONTHS = [
+  { value: '1',  label: 'Enero'      },
+  { value: '2',  label: 'Febrero'    },
+  { value: '3',  label: 'Marzo'      },
+  { value: '4',  label: 'Abril'      },
+  { value: '5',  label: 'Mayo'       },
+  { value: '6',  label: 'Junio'      },
+  { value: '7',  label: 'Julio'      },
+  { value: '8',  label: 'Agosto'     },
+  { value: '9',  label: 'Septiembre' },
+  { value: '10', label: 'Octubre'    },
+  { value: '11', label: 'Noviembre'  },
+  { value: '12', label: 'Diciembre'  },
+];
+
 // ─── HISTÓRICO DE SOLICITUDES ─────────────────────────────────────────────
-const RequestList = ({ setView, setSelectedRequest, initialData, onRefresh, onChangePeriod, currentPeriod, refreshing, userContext, masterData }) => {
+const RequestList = ({
+  setView,
+  setSelectedRequest,
+  initialData,
+  onRefresh,
+  onChangePeriod,
+  currentPeriod,
+  selectedMonth,
+  onChangeMonth,
+  dateRange,
+  onChangeDateRange,
+  refreshing,
+  userContext,
+  masterData
+}) => {
   const [filter,       setFilter]       = useState('Todo');
   const [search,       setSearch]       = useState('');
   const [page,         setPage]         = useState(1);
-  const [dateRange,    setDateRange]    = useState({ start: '', end: '' });
   const [clientFilter, setClientFilter] = useState('');
   const [onlyMine,     setOnlyMine]     = useState(false);
 
   const requests = useMemo(() => (initialData && Array.isArray(initialData.data)) ? initialData.data : [], [initialData]);
 
-  const statusTabs = useMemo(() => {
-    const displayStatuses = ['Todo', 'Cancelado', 'Confiable', 'Confiable preliminar', 'En proceso', 'Ingresada', 'No confiable', 'None'];
-    const counts = {};
-    displayStatuses.forEach(s => counts[s] = 0);
-    counts['Todo'] = requests.length;
+  const sortedClientOptions = useMemo(() => {
+    const ids = userContext?.allowedClientIds || [];
+    return [...ids]
+      .map(id => ({ id, name: userContext?.clientNames?.[id] || id }))
+      .sort((a, b) => String(a.name).localeCompare(String(b.name), 'es'));
+  }, [userContext]);
 
-    requests.forEach(r => {
-      let s = (r.EstadoActual || '').trim();
-      if (!s || s.toLowerCase() === 'none') {
-        counts['None']++;
-      } else {
-        const match = displayStatuses.find(ds => ds.toLowerCase() === s.toLowerCase());
-        if (match) counts[match]++;
-        else counts['None']++;
-      }
-    });
-    return displayStatuses.map(s => ({ name: s, count: counts[s] }));
-  }, [requests]);
-
-  const filteredRequests = useMemo(() => {
-    let result = requests;
-    if (filter !== 'Todo') {
-      if (filter === 'None') {
-        result = result.filter(r => {
-          const s = (r.EstadoActual || '').trim().toLowerCase();
-          return !s || s === 'none';
-        });
-      } else {
-        result = result.filter(r => (r.EstadoActual || '').trim().toLowerCase() === filter.toLowerCase());
-      }
-    }
-    if (onlyMine && userContext?.email) result = result.filter(r => r.UsuarioCreación === userContext.email);
-    if (search) {
-      const q = search.toLowerCase();
-      result = result.filter(r => (String(r.NSolicitud || r.ID_SolicitudesConfiabilidad) + r.Identificacion + r.NombreCompleto).toLowerCase().includes(q));
-    }
-    if (dateRange.start) {
-      const start = new Date(dateRange.start);
-      result = result.filter(r => new Date(r.FechaSolicitud?.value || r.FechaSolicitud) >= start);
-    }
-    if (dateRange.end) {
-      const end = new Date(dateRange.end); end.setHours(23,59,59);
-      result = result.filter(r => new Date(r.FechaSolicitud?.value || r.FechaSolicitud) <= end);
-    }
-    if (clientFilter) result = result.filter(r => String(r.ID_Cliente) === String(clientFilter));
-    return result;
-  }, [requests, filter, search, dateRange, clientFilter, onlyMine, userContext]);
-
-  const handleExport = () => {
-    if (!filteredRequests.length) return alert("No hay datos para exportar.");
-    const exportData = filteredRequests;
-    const headers = Object.keys(exportData[0]);
-    const csv = [headers.join(','), ...exportData.map(row => headers.map(f => `"${String(row[f]||'').replace(/"/g,'""')}"`).join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = `historico_${new Date().toISOString().slice(0,10)}.csv`;
-    link.click();
-  };
-
-  useEffect(() => { setPage(1); }, [filter, search, dateRange, clientFilter, onlyMine, currentPeriod]);
-
-  const paginatedData = filteredRequests.slice((page - 1) * 50, page * 50);
-  const totalPages    = Math.ceil(filteredRequests.length / 50);
+  const isInvalidDateRange = currentPeriod === 'all' && Boolean(dateRange?.start && dateRange?.end && dateRange.start > dateRange.end);
 
   const isForcedMyRequests = useMemo(() => {
     if (userContext?.isAdmin || userContext?.role === 'Coordinador General') return false;
@@ -2201,10 +2238,129 @@ const RequestList = ({ setView, setSelectedRequest, initialData, onRefresh, onCh
     if (isForcedMyRequests) setOnlyMine(true);
   }, [isForcedMyRequests]);
 
+  const baseFilteredRequests = useMemo(() => {
+    if (isInvalidDateRange) return [];
+    let result = requests;
+    if (onlyMine && userContext?.email) result = result.filter(r => r.UsuarioCreación === userContext.email);
+    if (search) {
+      const q = search.trim().toLowerCase();
+      if (q) {
+        result = result.filter(r =>
+          [r.NSolicitud, r.ID_SolicitudesConfiabilidad, r.Identificacion, r.NombreCompleto]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase()
+            .includes(q)
+        );
+      }
+    }
+    if (currentPeriod === 'year' && selectedMonth) {
+      const targetMonth = Number(selectedMonth);
+      result = result.filter(r => {
+        const parts = getBogotaDateParts(r.FechaSolicitud);
+        return parts ? parts.monthNum === targetMonth : false;
+      });
+    }
+    if (currentPeriod === 'all' && (dateRange?.start || dateRange?.end)) {
+      result = result.filter(r => {
+        const parts = getBogotaDateParts(r.FechaSolicitud);
+        if (!parts) return false;
+        if (dateRange.start && parts.ymd < dateRange.start) return false;
+        if (dateRange.end && parts.ymd > dateRange.end) return false;
+        return true;
+      });
+    }
+    if (clientFilter) result = result.filter(r => String(r.ID_Cliente) === String(clientFilter));
+    return result;
+  }, [requests, onlyMine, search, currentPeriod, selectedMonth, dateRange, isInvalidDateRange, clientFilter, userContext]);
+
+  const statusTabs = useMemo(() => {
+    const displayStatuses = ['Todo', 'Cancelado', 'Confiable', 'Confiable preliminar', 'En proceso', 'Ingresada', 'No confiable', 'None'];
+    const counts = {};
+    displayStatuses.forEach(s => counts[s] = 0);
+    counts['Todo'] = baseFilteredRequests.length;
+
+    baseFilteredRequests.forEach(r => {
+      let s = (r.EstadoActual || '').trim();
+      if (!s || s.toLowerCase() === 'none') {
+        counts['None']++;
+      } else {
+        const match = displayStatuses.find(ds => ds.toLowerCase() === s.toLowerCase());
+        if (match) counts[match]++;
+        else counts['None']++;
+      }
+    });
+    return displayStatuses.map(s => ({ name: s, count: counts[s] }));
+  }, [baseFilteredRequests]);
+
+  const filteredRequests = useMemo(() => {
+    if (filter === 'Todo') return baseFilteredRequests;
+    if (filter === 'None') {
+      return baseFilteredRequests.filter(r => {
+        const s = (r.EstadoActual || '').trim().toLowerCase();
+        return !s || s === 'none';
+      });
+    }
+    return baseFilteredRequests.filter(r => (r.EstadoActual || '').trim().toLowerCase() === filter.toLowerCase());
+  }, [baseFilteredRequests, filter]);
+
+  const handleExport = () => {
+    if (!filteredRequests.length) return alert("No hay datos para exportar.");
+    const exportData = filteredRequests;
+    const headers = Object.keys(exportData[0]);
+    const csv = [headers.join(','), ...exportData.map(row => headers.map(f => `"${String(row[f]||'').replace(/"/g,'""')}"`).join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `historico_${new Date().toISOString().slice(0,10)}.csv`;
+    link.click();
+  };
+
+  useEffect(() => { setPage(1); }, [filter, search, dateRange, selectedMonth, clientFilter, onlyMine, currentPeriod]);
+
+  const paginatedData = filteredRequests.slice((page - 1) * 50, page * 50);
+  const totalPages    = Math.ceil(filteredRequests.length / 50);
+
+  const hasActiveFilters = Boolean(
+    search ||
+    clientFilter ||
+    filter !== 'Todo' ||
+    (onlyMine && !isForcedMyRequests) ||
+    (currentPeriod === 'year' && selectedMonth) ||
+    (currentPeriod === 'all' && (dateRange?.start || dateRange?.end))
+  );
+
+  const handleClearFilters = () => {
+    setSearch('');
+    setClientFilter('');
+    setFilter('Todo');
+    if (!isForcedMyRequests) setOnlyMine(false);
+    if (currentPeriod === 'year' && selectedMonth) onChangeMonth('');
+    if (currentPeriod === 'all' && (dateRange?.start || dateRange?.end)) {
+      onChangeDateRange({ start: '', end: '' });
+    }
+  };
+
+  const activePeriodLabel = useMemo(() => {
+    const base = PERIODS.find(p => p.key === currentPeriod)?.label || '';
+    if (currentPeriod === 'year' && selectedMonth) {
+      const mLabel = MONTHS.find(m => m.value === String(selectedMonth))?.label;
+      return mLabel ? `${base} · ${mLabel}` : base;
+    }
+    if (currentPeriod === 'all' && (dateRange?.start || dateRange?.end)) {
+      const from = dateRange.start || '...';
+      const to   = dateRange.end || '...';
+      return `${base} · ${from} a ${to}`;
+    }
+    return base;
+  }, [currentPeriod, selectedMonth, dateRange]);
+
+  const selectedClientName = clientFilter ? (userContext?.clientNames?.[clientFilter] || clientFilter) : 'Todos los Clientes';
+
   return (
     <div className="p-4 md:p-6 h-full flex flex-col animate-fade-in overflow-hidden">
       <div className="bg-white rounded-lg border border-gray-200/90 mb-3 overflow-hidden flex-shrink-0">
-        <div className="px-4 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
+        <div className="px-4 py-2.5 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded bg-[#10253F]/[0.06] text-royalBlue flex items-center justify-center">
               <Icon name="Filter" size={14}/>
@@ -2215,72 +2371,156 @@ const RequestList = ({ setView, setSelectedRequest, initialData, onRefresh, onCh
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button onClick={handleExport} className="px-3.5 py-1.5 rounded-md btn-corp-outline text-[10px] flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <label className={`flex items-center gap-2 h-[30px] px-2.5 rounded-md border transition-all cursor-pointer select-none ${onlyMine ? 'bg-[#10253F]/[0.04] border-royalBlue/30' : 'bg-white border-gray-200'}`}>
+              <div onClick={() => !isForcedMyRequests && setOnlyMine(!onlyMine)} className={`w-7 h-3.5 rounded-full transition-colors duration-200 flex items-center px-0.5 ${onlyMine ? 'bg-g4sRed' : 'bg-gray-300'} ${isForcedMyRequests ? 'opacity-50 cursor-not-allowed' : ''}`}>
+                <div className={`w-2.5 h-2.5 bg-white rounded-full shadow transform transition-transform duration-200 ${onlyMine ? 'translate-x-3.5' : 'translate-x-0'}`}></div>
+              </div>
+              <span className={`text-[10.5px] font-semibold ${onlyMine ? 'text-royalBlue' : 'text-coolGrey'}`}>Mis Solicitudes</span>
+              {isForcedMyRequests && <Icon name="ShieldCheck" size={11} className="text-royalBlue" title="Forzado por administrador"/>}
+            </label>
+
+            <div className="bg-royalBlue text-white h-[30px] px-2.5 rounded-md text-[11px] font-semibold tracking-wider flex items-center">
+              {filteredRequests.length} <span className="text-[9px] text-champagne font-normal uppercase ml-1">reg.</span>
+            </div>
+
+            <button onClick={handleExport} className="h-[30px] px-3 rounded-md btn-corp-outline text-[10px] flex items-center gap-1.5">
               <Icon name="Download" size={13}/> Exportar CSV
             </button>
-            <button onClick={onRefresh} disabled={refreshing} className="px-3.5 py-1.5 rounded-md btn-corp-navy text-[10px] flex items-center gap-1.5">
+            <button onClick={onRefresh} disabled={refreshing} className="h-[30px] px-3 rounded-md btn-corp-navy text-[10px] flex items-center gap-1.5">
               <Icon name="RefreshCw" size={13} className={refreshing ? "animate-spin" : ""}/>
               {refreshing ? 'Sincronizando...' : 'Actualizar'}
             </button>
           </div>
         </div>
 
-        <div className="p-4 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-1 bg-[#F6F7F9] p-1 rounded-md border border-gray-200/80 overflow-x-auto">
-              {PERIODS.map(p => (
-                <button key={p.key} onClick={() => onChangePeriod(p.key)}
-                  className={`px-3.5 py-1 rounded text-[11px] font-semibold transition-all whitespace-nowrap ${currentPeriod === p.key ? 'bg-royalBlue text-white shadow-sm' : 'text-coolGrey hover:text-royalBlue'}`}>
-                  {p.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-3">
-              <label className={`flex items-center gap-2.5 py-1.5 px-3 rounded-md border transition-all cursor-pointer select-none ${onlyMine ? 'bg-[#10253F]/[0.04] border-royalBlue/30' : 'bg-white border-gray-200'}`}>
-                <div onClick={() => !isForcedMyRequests && setOnlyMine(!onlyMine)} className={`w-8 h-4 rounded-full transition-colors duration-200 flex items-center px-0.5 ${onlyMine ? 'bg-g4sRed' : 'bg-gray-300'} ${isForcedMyRequests ? 'opacity-50 cursor-not-allowed' : ''}`}>
-                  <div className={`w-3 h-3 bg-white rounded-full shadow transform transition-transform duration-200 ${onlyMine ? 'translate-x-4' : 'translate-x-0'}`}></div>
-                </div>
-                <span className={`text-[11px] font-semibold ${onlyMine ? 'text-royalBlue' : 'text-coolGrey'}`}>Mis Solicitudes</span>
-                {isForcedMyRequests && <Icon name="ShieldCheck" size={12} className="text-royalBlue" title="Forzado por administrador"/>}
-              </label>
-
-              <div className="bg-royalBlue text-white px-3 py-1.5 rounded-md text-xs font-semibold tracking-wider">
-                {filteredRequests.length} <span className="text-[9.5px] text-champagne font-normal uppercase ml-1">registros</span>
+        <div className="px-4 py-3 bg-[#FAFAFB]/60 space-y-2.5">
+          <div className="flex flex-wrap items-end gap-3">
+            {/* Período */}
+            <div className="flex flex-col">
+              <span className="text-[9.5px] font-semibold text-coolGrey uppercase tracking-[0.12em] mb-1">Período</span>
+              <div className="flex items-center gap-1 bg-white p-0.5 rounded-md border border-gray-200 h-[34px] overflow-x-auto">
+                {PERIODS.map(p => (
+                  <button key={p.key} onClick={() => onChangePeriod(p.key)}
+                    className={`px-3 h-full rounded text-[11px] font-semibold transition-all whitespace-nowrap ${currentPeriod === p.key ? 'bg-royalBlue text-white shadow-sm' : 'text-coolGrey hover:text-royalBlue'}`}>
+                    {p.label}
+                  </button>
+                ))}
               </div>
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-            <div className="md:col-span-4 relative">
-              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-coolGrey"><Icon name="Search" size={14}/></div>
-              <input type="text" className="w-full pl-9 pr-3 py-2 bg-[#F6F7F9] border border-gray-200 rounded-md text-xs text-royalBlue focus:outline-none focus:bg-white focus:border-royalBlue transition-all"
-                placeholder="ID, Cédula o Nombre del evaluado..." value={search} onChange={e => setSearch(e.target.value)}/>
+            {/* Mes (solo cuando Período = Año) */}
+            {currentPeriod === 'year' && (
+              <div className="flex flex-col animate-fade-in">
+                <label htmlFor="historyMonthFilter" className="text-[9.5px] font-semibold text-coolGrey uppercase tracking-[0.12em] mb-1">Mes</label>
+                <select
+                  id="historyMonthFilter"
+                  value={selectedMonth}
+                  onChange={e => onChangeMonth(e.target.value)}
+                  className="w-full sm:w-[150px] h-[34px] bg-white border border-gray-200 rounded-md px-2.5 text-xs text-royalBlue focus:outline-none focus:border-royalBlue transition-all cursor-pointer"
+                >
+                  <option value="">Todos los meses</option>
+                  {MONTHS.map(m => <option key={m.value} value={m.value}>{m.label}</option>)}
+                </select>
+              </div>
+            )}
+
+            {/* Fechas inicial y final (solo cuando Período = Histórico) */}
+            {currentPeriod === 'all' && (
+              <div className="flex flex-wrap items-end gap-2 animate-fade-in">
+                <div className="flex flex-col">
+                  <label htmlFor="historyDateStart" className="text-[9.5px] font-semibold text-coolGrey uppercase tracking-[0.12em] mb-1">Fecha inicial</label>
+                  <input
+                    id="historyDateStart"
+                    type="date"
+                    aria-label="Fecha inicial"
+                    value={dateRange.start}
+                    max={dateRange.end || undefined}
+                    onChange={e => onChangeDateRange({ ...dateRange, start: e.target.value })}
+                    className={`w-[142px] h-[34px] bg-white border rounded-md px-2.5 text-[11px] text-royalBlue focus:outline-none transition-all ${isInvalidDateRange ? 'border-g4sRed' : 'border-gray-200 focus:border-royalBlue'}`}
+                  />
+                </div>
+                <div className="flex flex-col">
+                  <label htmlFor="historyDateEnd" className="text-[9.5px] font-semibold text-coolGrey uppercase tracking-[0.12em] mb-1">Fecha final</label>
+                  <input
+                    id="historyDateEnd"
+                    type="date"
+                    aria-label="Fecha final"
+                    value={dateRange.end}
+                    min={dateRange.start || undefined}
+                    onChange={e => onChangeDateRange({ ...dateRange, end: e.target.value })}
+                    className={`w-[142px] h-[34px] bg-white border rounded-md px-2.5 text-[11px] text-royalBlue focus:outline-none transition-all ${isInvalidDateRange ? 'border-g4sRed' : 'border-gray-200 focus:border-royalBlue'}`}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Campo de búsqueda corto */}
+            <div className="flex flex-col">
+              <label htmlFor="historySearchInput" className="text-[9.5px] font-semibold text-coolGrey uppercase tracking-[0.12em] mb-1">Buscar</label>
+              <div className="w-full sm:w-[190px] relative">
+                <div className="absolute left-2.5 top-1/2 -translate-y-1/2 text-coolGrey pointer-events-none"><Icon name="Search" size={13}/></div>
+                <input
+                  id="historySearchInput"
+                  type="text"
+                  className="w-full h-[34px] pl-8 pr-7 bg-white border border-gray-200 rounded-md text-xs text-royalBlue focus:outline-none focus:border-royalBlue transition-all"
+                  placeholder="N° sol., cédula, nombre"
+                  value={search}
+                  onChange={e => setSearch(e.target.value)}
+                />
+                {search && (
+                  <button
+                    type="button"
+                    onClick={() => setSearch('')}
+                    title="Limpiar búsqueda"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-coolGrey hover:text-g4sRed transition-colors"
+                  >
+                    <Icon name="X" size={13}/>
+                  </button>
+                )}
+              </div>
             </div>
-            <div className="md:col-span-4 flex items-center gap-2 bg-[#F6F7F9] border border-gray-200 rounded-md px-3 py-1">
-              <Icon name="Calendar" size={14} className="text-coolGrey flex-shrink-0"/>
-              <input type="date" value={dateRange.start} onChange={e => setDateRange({...dateRange, start: e.target.value})}
-                className="w-full bg-transparent py-1 text-[11px] text-royalBlue focus:outline-none"/>
-              <span className="text-gray-300">|</span>
-              <input type="date" value={dateRange.end} onChange={e => setDateRange({...dateRange, end: e.target.value})}
-                className="w-full bg-transparent py-1 text-[11px] text-royalBlue focus:outline-none"/>
-            </div>
-            <div className="md:col-span-4">
-              <select value={clientFilter} onChange={e => setClientFilter(e.target.value)}
-                className="w-full bg-[#F6F7F9] border border-gray-200 rounded-md px-3 py-2 text-xs text-royalBlue focus:outline-none focus:bg-white focus:border-royalBlue transition-all cursor-pointer">
+
+            {/* Dropdown de clientes más corto */}
+            <div className="flex flex-col">
+              <label htmlFor="historyClientFilter" className="text-[9.5px] font-semibold text-coolGrey uppercase tracking-[0.12em] mb-1">Cliente</label>
+              <select
+                id="historyClientFilter"
+                value={clientFilter}
+                title={selectedClientName}
+                onChange={e => setClientFilter(e.target.value)}
+                className="w-full sm:w-[185px] max-w-full h-[34px] bg-white border border-gray-200 rounded-md px-2.5 text-xs text-royalBlue focus:outline-none focus:border-royalBlue transition-all cursor-pointer truncate"
+              >
                 <option value="">Todos los Clientes</option>
-                {userContext?.allowedClientIds?.map(id => <option key={id} value={id}>{userContext.clientNames?.[id] || id}</option>)}
+                {sortedClientOptions.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
             </div>
+
+            {/* Limpiar filtros */}
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="h-[34px] px-3 rounded-md bg-white border border-gray-200 hover:border-g4sRed/40 text-coolGrey hover:text-g4sRed text-[10.5px] font-semibold uppercase tracking-wider flex items-center gap-1 transition-all"
+              >
+                <Icon name="X" size={12}/> Limpiar
+              </button>
+            )}
           </div>
+
+          {isInvalidDateRange && (
+            <div className="flex items-center gap-1.5 text-[11px] text-g4sRed font-semibold animate-fade-in">
+              <Icon name="AlertTriangle" size={13}/>
+              <span>La fecha inicial no puede ser mayor que la fecha final.</span>
+            </div>
+          )}
         </div>
       </div>
 
       {refreshing && (
         <div className="flex items-center justify-center py-1.5 px-3 mb-2.5 bg-white border border-gray-200 rounded-md animate-fade-in flex-shrink-0">
           <Icon name="RefreshCw" size={12} className="animate-spin text-g4sRed mr-2"/>
-          <span className="text-[11px] font-semibold text-royalBlue">Cargando período: {PERIODS.find(p => p.key === currentPeriod)?.label}...</span>
+          <span className="text-[11px] font-semibold text-royalBlue">Cargando período: {activePeriodLabel}...</span>
         </div>
       )}
 
@@ -2349,47 +2589,107 @@ const App = () => {
   const [initialData, setInitialData]               = useState({ data: [], total: 0 });
   const [masterData, setMasterData]                 = useState(null);
   const [period, setPeriod]                         = useState('today');
+  const [selectedMonth, setSelectedMonth]           = useState('');
+  const [dateRange, setDateRange]                   = useState({ start: '', end: '' });
   const [isLoading, setIsLoading]                   = useState(true);
   const [showOpeningCurtain, setShowOpeningCurtain] = useState(false);
+  const requestSeqRef                               = useRef(0);
+  const dateFetchTimerRef                           = useRef(null);
 
   const showToast = (message, type = 'info') => setToast({ message, type });
 
-  const loadRequests = useCallback(async (periodKey = period) => {
-    if (syncStatus !== 'idle') return;
+  const loadRequests = useCallback(async ({ period: p = period, month: m = selectedMonth, startDate: s = dateRange.start, endDate: e = dateRange.end } = {}) => {
+    if (p === 'all' && s && e && s > e) return;
+    const seq = ++requestSeqRef.current;
     setSyncStatus('requests');
     try {
-      const reqs = await runServer('getRequests', { period: periodKey });
-      setInitialData(reqs);
-      setLastSync(Date.now());
-    } catch (e) {
-      showToast("Error cargando solicitudes: " + e.message, 'error');
+      const payload = { period: p };
+      if (p === 'year' && m) payload.month = m;
+      if (p === 'all') {
+        if (s) payload.startDate = s;
+        if (e) payload.endDate = e;
+      }
+      const reqs = await runServer('getRequests', payload);
+      if (seq === requestSeqRef.current) {
+        setInitialData(reqs);
+        setLastSync(Date.now());
+      }
+    } catch (err) {
+      if (seq === requestSeqRef.current) {
+        showToast("Error cargando solicitudes: " + err.message, 'error');
+      }
     } finally {
-      setSyncStatus('idle');
+      if (seq === requestSeqRef.current) {
+        setSyncStatus('idle');
+      }
     }
-  }, [period, syncStatus]);
+  }, [period, selectedMonth, dateRange]);
 
   const refreshAll = async (manual = false, periodKey = period) => {
     if (syncStatus !== 'idle' && !manual) return;
+    const seq = ++requestSeqRef.current;
     try {
       setSyncStatus('requests');
-      const reqs = await runServer('getRequests', { period: periodKey });
+      const payload = { period: periodKey };
+      if (periodKey === 'year' && selectedMonth) payload.month = selectedMonth;
+      if (periodKey === 'all') {
+        if (dateRange.start && dateRange.end && dateRange.start > dateRange.end) {
+          if (seq === requestSeqRef.current) setSyncStatus('idle');
+          return;
+        }
+        if (dateRange.start) payload.startDate = dateRange.start;
+        if (dateRange.end) payload.endDate = dateRange.end;
+      }
+      const reqs = await runServer('getRequests', payload);
+      if (seq !== requestSeqRef.current) return;
       setInitialData(reqs);
       setSyncStatus('master');
       const master = await runServer('getMasterData', {});
+      if (seq !== requestSeqRef.current) return;
       setMasterData(master);
       setLastSync(Date.now());
       if (manual) showToast("Datos actualizados.", 'success');
     } catch (e) {
-      showToast("Error en sincronización: " + e.message, 'error');
+      if (seq === requestSeqRef.current) {
+        showToast("Error en sincronización: " + e.message, 'error');
+      }
     } finally {
-      setSyncStatus('idle');
+      if (seq === requestSeqRef.current) {
+        setSyncStatus('idle');
+      }
     }
   };
 
   const handleChangePeriod = (newPeriod) => {
+    if (dateFetchTimerRef.current) {
+      clearTimeout(dateFetchTimerRef.current);
+      dateFetchTimerRef.current = null;
+    }
     setPeriod(newPeriod);
-    loadRequests(newPeriod);
+    if (newPeriod !== 'year') setSelectedMonth('');
+    if (newPeriod !== 'all') setDateRange({ start: '', end: '' });
+    loadRequests({ period: newPeriod, month: '', startDate: '', endDate: '' });
   };
+
+  const handleChangeMonth = (newMonth) => {
+    setSelectedMonth(newMonth);
+    loadRequests({ period: 'year', month: newMonth, startDate: '', endDate: '' });
+  };
+
+  const handleChangeDateRange = (nextRange) => {
+    setDateRange(nextRange);
+    if (dateFetchTimerRef.current) clearTimeout(dateFetchTimerRef.current);
+    if (nextRange.start && nextRange.end && nextRange.start > nextRange.end) return;
+    dateFetchTimerRef.current = setTimeout(() => {
+      loadRequests({ period: 'all', month: '', startDate: nextRange.start, endDate: nextRange.end });
+    }, 350);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (dateFetchTimerRef.current) clearTimeout(dateFetchTimerRef.current);
+    };
+  }, []);
 
   const handleLogin = async () => {
     setIsLoading(true);
@@ -2452,23 +2752,41 @@ const App = () => {
     </div>
   );
 
+  const renderRequestList = () => (
+    <RequestList
+      setView={setView}
+      setSelectedRequest={setSelectedRequest}
+      initialData={initialData}
+      onRefresh={() => refreshAll(true)}
+      onChangePeriod={handleChangePeriod}
+      currentPeriod={period}
+      selectedMonth={selectedMonth}
+      onChangeMonth={handleChangeMonth}
+      dateRange={dateRange}
+      onChangeDateRange={handleChangeDateRange}
+      refreshing={syncStatus !== 'idle'}
+      userContext={userCtx}
+      masterData={masterData}
+    />
+  );
+
   const renderView = () => {
     const role = userCtx?.role || '';
     switch (view) {
       case 'home':
-        if (role === 'Cliente Consulta') return <RequestList setView={setView} setSelectedRequest={setSelectedRequest} initialData={initialData} onRefresh={() => refreshAll(true)} onChangePeriod={handleChangePeriod} currentPeriod={period} refreshing={syncStatus !== 'idle'} userContext={userCtx} masterData={masterData}/>;
+        if (role === 'Cliente Consulta') return renderRequestList();
         return <HomeDashboard userContext={userCtx} requests={initialData?.data||[]} setView={setView} syncStatus={syncStatus}/>;
       case 'history':
         if (role === 'Cliente Creación') return <HomeDashboard userContext={userCtx} requests={initialData?.data||[]} setView={setView} syncStatus={syncStatus}/>;
-        return <RequestList setView={setView} setSelectedRequest={setSelectedRequest} initialData={initialData} onRefresh={() => refreshAll(true)} onChangePeriod={handleChangePeriod} currentPeriod={period} refreshing={syncStatus !== 'idle'} userContext={userCtx} masterData={masterData}/>;
+        return renderRequestList();
       case 'detail':
         if (role === 'Cliente Creación') return <HomeDashboard userContext={userCtx} requests={initialData?.data||[]} setView={setView} syncStatus={syncStatus}/>;
         return selectedRequest ? <RequestDetail requestId={selectedRequest.ID_SolicitudesConfiabilidad || selectedRequest.NSolicitud} preloadedData={selectedRequest} onBack={() => setView('history')}/> : null;
       case 'create':
-        if (role === 'Cliente Consulta') return <RequestList setView={setView} setSelectedRequest={setSelectedRequest} initialData={initialData} onRefresh={() => refreshAll(true)} onChangePeriod={handleChangePeriod} currentPeriod={period} refreshing={syncStatus !== 'idle'} userContext={userCtx} masterData={masterData}/>;
+        if (role === 'Cliente Consulta') return renderRequestList();
         return <CreateRequest userContext={userCtx} setView={setView} onReload={() => loadRequests()} masterData={masterData}/>;
       case 'bulk':
-        if (role === 'Cliente Consulta') return <RequestList setView={setView} setSelectedRequest={setSelectedRequest} initialData={initialData} onRefresh={() => refreshAll(true)} onChangePeriod={handleChangePeriod} currentPeriod={period} refreshing={syncStatus !== 'idle'} userContext={userCtx} masterData={masterData}/>;
+        if (role === 'Cliente Consulta') return renderRequestList();
         return <BulkUpload userContext={userCtx} setView={setView} onReload={() => loadRequests()}/>;
       default:
         return <HomeDashboard userContext={userCtx} requests={initialData?.data||[]} setView={setView} syncStatus={syncStatus}/>;
